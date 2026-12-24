@@ -339,7 +339,9 @@ const SOURCES = [
   genericFeedSource('StartupCafe', 'https://startupcafe.ro/feed', { country: 'RO', category: 'Financiar' }),
   genericFeedSource('Profit.ro', 'https://www.profit.ro/rss', { country: 'RO', category: 'Financiar' }),
   // BURSA.RO limiteaza cererile dese (HTTP 429), deci o citim mai rar.
-  throttled(iso88592RssSource('BURSA.RO', 'https://www.bursa.ro/titluri-bursa.xml', { country: 'RO', category: 'Financiar' }), 15),
+  // Dupa miezul noptii, BURSA trimite titlurile de ieri cu data de azi (deci "din viitor")
+  Object.assign(throttled(iso88592RssSource('BURSA.RO', 'https://www.bursa.ro/titluri-bursa.xml', { country: 'RO', category: 'Financiar' }), 15),
+    { futureMeansYesterday: true }),
   // Adaugate 11.10.2026 (feed-uri verificate, acces liber, fara abonament):
   genericFeedSource('Context.ro', 'https://context.ro/feed/', { country: 'RO', category: 'Actualitati' }),
   genericFeedSource('Buletin de București', 'https://buletin.de/bucuresti/feed/', { country: 'RO', category: 'Actualitati' }),
@@ -420,6 +422,11 @@ const ARTICLE_EXTRACTORS = {
   'context.ro': [['main p']],                // .entry-content / article nu exista in pagina
   'buletin.de': [['article p'], ['main p']],
   'theguardian.com': [['article p'], ['main p']],
+  // In "article p" / "main p" intra si casetele de newsletter sau rezumatele altor articole
+  // (verificat cu ?debug_extract la 25.12.2026); selectorul generic ramane rezerva.
+  'techcrunch.com': [['.entry-content p'], ['main p']],
+  'franceinfo.fr': [['.c-chapo', '.c-body p'], ['article p'], ['main p']],
+  'lefigaro.fr': [['.fig-standfirst', '.fig-paragraph'], ['article p'], ['main p']],
   'aljazeera.com': [['.wysiwyg p'], ['main p']],
   // Factual.ro are HTML invalid: <p> in interiorul altor <p class="wp-block-paragraph">.
   // Grup de tip "bloc": textul se aduna O SINGURA DATA din blocul exterior, iar <p>-urile
@@ -433,7 +440,14 @@ const ARTICLE_JUNK = {
   'factual.ro': [
     'Factual este prima platformă', 'Suntem 100% independenți', 'Dar poți să ne ajuți',
     'Toate drepturile rezervate', '(Foto:'
-  ]
+  ],
+  'digi24.ro': ['Editor : '],
+  'gsp.ro': [' - Publicat '],
+  'biziday.ro': ['Echipa Biziday nu a solicitat', 'pentru susținerea echipei Biziday'],
+  'lefigaro.fr': ['Pour sauvegarder un article vous devez', 'sur l’application du Figaro'],
+  'franceinfo.fr': ['lecture automatique des aperçus vidéo', 'France Télévisions utilise votre adresse', 'Votre inscription est bien prise en compte'],
+  'huffingtonpost.fr': ['En vous inscrivant à ce service'],
+  'techcrunch.com': ['By submitting your email, you agree']
 };
 // =====================================================================
 // --- Filtru comun pentru toate sursele: bucati care nu fac parte din articol ---
@@ -469,7 +483,7 @@ const CONSENT_WORD_RE = /cookie|consimtamant|consent|consentement|einwilligung|z
 const EMBED_WORD_RE = /cookie|continut|content\b|contenu|inhalt/;
 const CONSENT_CONTEXT_RE = /nu permit|nu permite|permit afisarea|pentru a (vizualiza|vedea|afisa|putea vedea)|acest continut|continutul (nu|acesta)|accepta|accepti|activeaza|modifica setarile|this content|to view|to see this|enable|allow|ce contenu|pour (afficher|voir|acceder)|autoriser|accepter|dieser inhalt|anzuzeigen|zustimmen|aktivieren/;
 // Autopromovare scurta si credite foto
-const PROMO_RE = /^(urmareste-ne|urmariti-ne|abonati-va|aboneaza-te|descarca aplicatia|instaleaza aplicatia|ne gasesti si pe|intra pe canalul|alatura-te|sign up for|subscribe to|follow us|download our app|get our newsletter|abonnez-vous|inscrivez-vous|suivez-nous|telechargez|abonnieren sie|folgen sie uns|melden sie sich)/;
+const PROMO_RE = /^(urmareste-ne|urmareste canalul nostru|urmariti-ne|abonati-va|aboneaza-te|descarca aplicatia|instaleaza aplicatia|ne gasesti si pe|intra pe canalul|alatura-te|sign up for|subscribe to|follow us|download our app|get our newsletter|abonnez-vous|inscrivez-vous|suivez-nous|telechargez|abonnieren sie|folgen sie uns|melden sie sich)/;
 // Paragrafele mai lungi care incep asa sunt autopromovare doar daca pomenesc un canal
 const PROMO_TARGET_RE = /newsletter|canal|channel|google|facebook|instagram|whatsapp|telegram|youtube|twitter|tiktok|linkedin|aplicati|\bapp\b|notific|retele|reseaux|social media|our (coverage|updates)|e-?mail|inbox/;
 const PHOTO_CREDIT_RE = /^(foto|sursa foto|photo|foto credit|credit foto|credit photo|credit|getty images|shutterstock|imagine ilustrativa|imagine cu caracter ilustrativ|sursa imagine|bildquelle)\s*[:(\/]/;
@@ -796,7 +810,8 @@ const FEED_KV_KEY = 'feed:v2';
 const FEED_FRESH_MS = 15 * 60 * 1000;          // peste 15 min fara actualizare = cron-ul probabil nu ruleaza
 const STALE_REFRESH_GAP_MS = 5 * 60 * 1000;    // cel mult o reimprospatare din cereri normale la 5 min
 const MAX_ITEMS_PER_SOURCE = 30;               // payload mai mic -> descarcare si afisare mai rapide
-const MAX_ITEM_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_ITEM_AGE_MS = 7 * DAY_MS;
 const MAX_OG_IMAGE_FETCHES = 3;                // plafon fix de subrequests pentru poze (pozele gasite se refolosesc intre rulari)
 const OG_IMAGE_SOURCES = ['Digi24'];           // HotNews scos: acolo og:image nu functiona oricum
 
@@ -976,7 +991,11 @@ async function buildFeed(previous) {
     }
 
     sourceItems = sourceItems.map(it => {
-      const t = parseTime(it.date);
+      let t = parseTime(it.date);
+      if (source.futureMeansYesterday && t !== null && t > now + FUTURE_TOLERANCE_MS && t - DAY_MS <= now) {
+        t -= DAY_MS;
+        it = { ...it, date: new Date(t).toISOString() };
+      }
       const known = firstSeen.get(it.link);
       const untrustworthy = t === null || t > now + FUTURE_TOLERANCE_MS
         // data era in viitor si intre timp "a sosit" (editia tiparita): articolul nu redevine nou

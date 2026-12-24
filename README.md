@@ -130,6 +130,7 @@ Cloudflare Web Analytics (fără cookie-uri, fără identificarea vizitatorilor)
 - **Republica** — nu are RSS; se citesc doar articolele vizibile pe prima pagină.
 - **Historia** — nu are RSS; titlurile și datele se citesc din pagina de articole. Dacă o dată lipsește, ora (cu „≈”) e momentul în care worker-ul a văzut prima dată articolul.
 - **Intertitlurile și listele** din articole nu se păstrează.
+- **BURSA.RO** — după miezul nopții trimite titlurile de ieri cu data de azi; worker-ul scade o zi (`futureMeansYesterday`).
 - **Ziarul Lumina** — publică data ediției tipărite (adesea în viitor); se folosește tot ora „văzut prima dată”, marcată cu „≈”.
 - **„Ascunde știrile repetate”** — grupează după cuvintele din titlu, doar în aceeași limbă; titlurile formulate foarte diferit pot rămâne separate.
 
