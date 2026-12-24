@@ -3,7 +3,7 @@
 Agregator de știri românești și internaționale, ca aplicație web instalabilă (PWA): titlurile din 41 de publicații într-o singură listă cronologică, fără cont, fără reclame. Articolele se citesc direct în aplicație, cu textul extras din pagina originală.
 
 - **Aplicația:** https://tomitaro25.github.io/stiri-in-nestire/ (se instalează din browser; există și un APK pentru Android, împachetat ca TWA)
-- **Versiunea curentă a interfeței:** v66 (`CACHE_NAME` din `sw.js`)
+- **Versiunea curentă a interfeței:** v67 (`CACHE_NAME` din `sw.js`)
 
 ---
 
@@ -17,6 +17,7 @@ Agregator de știri românești și internaționale, ca aplicație web instalabi
 - **Căutare** în titluri, fără să conteze diacriticele sau ordinea cuvintelor: întâi în categoria aleasă, cu butonul „Caută în toate (N)”.
 - **Favorite:** steluța păstrează și textul articolului, fără termen; din Setări se poate descărca o copie a listei și adăuga pe alt dispozitiv. **Articolele citite** apar estompate sau dispar.
 - **Citit fără internet:** se păstrează articolele deschise și cele descărcate din panoul de categorii (IndexedDB, 14 zile). Se găsesc în pagina „Favorite”, sub cele cu steluță.
+- **Server întârziat:** dacă lista primită are peste 10 minute, aplicația o cere din nou după 40 de secunde (cererea ei pornește actualizarea pe server).
 - **Conexiune slabă:** lista de data trecută apare imediat; aplicația așteaptă cel mult 12 secunde lista nouă (25 pentru un articol) și spune când știrile sunt mai vechi de 30 de minute.
 - **Butonul Înapoi** închide întâi ce e deschis deasupra (panou, căutare, „Aa”, articolul de pe PC). „Înapoi” din bara de jos duce direct la listă.
 - **Aspect:** temă deschisă / întunecată / sepia / automată, 3 fonturi, 6 mărimi de text, 4 culori de text, aliniere.

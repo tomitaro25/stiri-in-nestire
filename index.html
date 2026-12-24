@@ -1268,6 +1268,16 @@
       history.replaceState({ ...s, ov, reader: Boolean(s.reader && readerItem) }, '');
     }
     while (historyQueue.length && !pendingPop) historyQueue.shift()();
+    if (pendingPop) return;
+    // PC: articolul din dreapta a ramas deschis, dar intrarea lui s-a pierdut (cautare inchisa cu Esc)
+    const now = history.state || {};
+    if (isWide && readerItem && !now.reader && currentView === 'list') {
+      history.pushState({ view: 'list', ...now, reader: true, item: readerItem, from: readerFrom }, '');
+    }
+    // Panoul ramas deschis dupa schimbarea paginii (ex. sursa aleasa din Setari) isi reia intrarea
+    ['search', 'filter', 'aa'].forEach(kind => {
+      if (isOverlayOpen(kind) && (kind !== 'search' || currentView === 'list')) pushOverlay(kind);
+    });
   }
   // Pas inapoi facut de aplicatie (pagina e deja redesenata), nu de utilizator
   function silentBack(steps) {
@@ -1294,6 +1304,7 @@
     });
   }
   function pushView(state) {
+    closeAaPopover({ fromHistory: true });
     whenHistoryReady(() => {
       const prev = history.state || { view: 'list' };
       const next = { ...state, lvl: (prev.lvl || 0) + 1 };
@@ -1817,8 +1828,10 @@
     }
   }
   let readerFrom = 'list';
+  let closedReaderLink = null; // articol inchis din Ajutor/Setari: nu se redeschide la intoarcerea in lista
   function openInReader(item, from, { push = true } = {}) {
     const wasOpen = Boolean(readerItem);
+    closedReaderLink = null;
     readerItem = item;
     readerFrom = from || 'list';
     if (push) {
@@ -1842,7 +1855,10 @@
     markOpenInList(null);
     if (link && hadFocus) focusListItem(link);
     setPageTitle(currentView === 'list' ? '' : document.title.split(' · ')[0]);
-    if (!fromHistory) whenHistoryReady(() => { if (history.state && history.state.reader && !readerItem) silentBack(1); });
+    if (!fromHistory) whenHistoryReady(() => {
+      if (readerItem) return;
+      if (history.state && history.state.reader) silentBack(1); else closedReaderLink = link;
+    });
   }
   function focusListItem(link) {
     const li = [...document.querySelectorAll('#main li.item')].find(x => x.dataset.link === link);
@@ -4066,6 +4082,10 @@
       renderList(restore ? { restore, fromHistory: true } : { fromHistory: true });
     }
     if (cameFrom && !isWide) focusListItem(cameFrom.link);
+    if (isWide && state.reader && state.item && !readerItem && state.item.link === closedReaderLink) {
+      history.replaceState({ ...state, reader: false }, '');
+      return;
+    }
     if (isWide && state.reader && state.item && (!readerItem || readerItem.link !== state.item.link)) {
       openInReader(state.item, state.from, { push: false });
     }
@@ -4113,6 +4133,19 @@
     if (!quiet) announce(text);
     if (hideAfterMs) statusTimer = setTimeout(() => showStatus(''), hideAfterMs);
   }
+  // Lista primita e mai veche decat ar trebui: chiar cererea noastra porneste actualizarea pe
+  // server, asa ca o cerem din nou peste putin timp (de cel mult 2 ori la rand).
+  const SERVER_LATE_MS = 10 * 60 * 1000;
+  const LATE_RETRY_MS = 40 * 1000;
+  let lateRetries = 0;
+  let lateTimer = null;
+  function retryIfServerLate() {
+    clearTimeout(lateTimer);
+    if (!feedGeneratedAt || Date.now() - feedGeneratedAt < SERVER_LATE_MS) { lateRetries = 0; return; }
+    if (lateRetries >= 2) return;
+    lateRetries++;
+    lateTimer = setTimeout(() => { if (document.visibilityState === 'visible') loadFeed({ mode: 'auto' }); }, LATE_RETRY_MS);
+  }
   const STALE_AFTER_MS = 30 * 60 * 1000; // serverul actualizeaza lista la fiecare ~4 minute
   function updateBaseStatus() {
     const old = feedGeneratedAt && Date.now() - feedGeneratedAt > STALE_AFTER_MS;
@@ -4140,9 +4173,21 @@
     migrateSelectedSources(sourceMeta);
     failedSources = Array.isArray(data.failedSources) ? data.failedSources : (data.failed || []);
     feedGeneratedAt = Number(data.generatedAt) || 0;
+    // Ora aproximativa (≈) nu are voie sa intinereasca: pastram prima ora vazuta pentru acelasi link
+    const firstDates = new Map(allItems.filter(i => i.dateEstimated).map(i => [i.link, i.date]));
     allItems = data.items
       .filter(i => i && i.title && isHttpLink(i.link))
+      .map(i => cleanItem(i, firstDates.get(i.link)))
       .sort((a, b) => effectiveTimestamp(b.date) - effectiveTimestamp(a.date));
+  }
+
+  // Resturi din fluxurile surselor: etichete HTML in titlu, „&amp;” in adresa pozei
+  function cleanItem(item, firstDate) {
+    const title = String(item.title).replace(/<\/?(?:b|i|u|em|strong|span|br|p|a|sup|sub|font)(?:\s[^>]*)?\/?>/gi, '')
+      .replace(/\s+/g, ' ').trim() || String(item.title);
+    const image = typeof item.image === 'string' ? item.image.replace(/&(?:amp|#0?38);/g, '&') : item.image;
+    const older = item.dateEstimated && firstDate && effectiveTimestamp(firstDate) < effectiveTimestamp(item.date);
+    return { ...item, title, image, ...(older ? { date: firstDate } : {}) };
   }
 
   // mode: 'initial' (la pornire) | 'manual' (butonul ↻) | 'auto' (revenire in aplicatie)
@@ -4161,6 +4206,7 @@
       saveLastFeedSnapshot();
       lastFeedLoadAt = Date.now();
       feedFailed = '';
+      retryIfServerLate();
       refreshFilterUi();
       updateBaseStatus();
 
@@ -4202,6 +4248,7 @@
   function refreshIfNeeded() {
     if (document.visibilityState !== 'visible') return;
     updateBaseStatus();
+    if (Date.now() - lastFeedLoadAt > 5 * 60 * 1000) lateRetries = 0;
     if (feedFailed || Date.now() - lastFeedLoadAt > 5 * 60 * 1000) loadFeed({ mode: 'auto' });
   }
   document.addEventListener('visibilitychange', refreshIfNeeded);
