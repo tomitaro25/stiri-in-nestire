@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ro" data-view="list">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -41,6 +41,8 @@
     --font-title: 'Source Serif 4', serif;
     --font-body: 'IBM Plex Sans', sans-serif;
     --content-scale: 1;
+    /* culorile numelor de surse (contrast de cel putin 4,5:1 pe fiecare tema) */
+    --src-0: #2C5F63; --src-1: #8B3E32; --src-2: #6B5B95; --src-3: #4C6E3C; --src-4: #755B14; --src-5: #3D5A80;
   }
 
   /* Sepia: hartie de ziar imbatranita - fundal crem cald, cerneala maro inchis. */
@@ -51,9 +53,10 @@
     --ink: #1F160D;
     --ink-soft: #5A4A36;
     --rule: #CDB98F;
-    --teal: #7A4A26;
+    --teal: #6E4120;
     --brick: #8E3B22;
-    --nav-highlight: #7A4A26;
+    --nav-highlight: #6E4120;
+    --src-0: #2C5F63; --src-1: #8B3E32; --src-2: #5A4B82; --src-3: #3B5A2C; --src-4: #6B5210; --src-5: #3D5A80;
   }
   /* Granulatie fina de hartie si margini usor intunecate, ca la o foaie veche. */
   html[data-theme="sepia"] .app {
@@ -81,6 +84,7 @@
     --teal: #6FB3AC;
     --brick: #D98F7C;
     --nav-highlight: #E6D9A0;
+    --src-0: #7FBAB3; --src-1: #D98F7C; --src-2: #B3A3DB; --src-3: #93BC80; --src-4: #D3B25C; --src-5: #8FB2DC;
   }
 
   html[data-font-size="1"] { --content-scale: 0.9; }
@@ -91,6 +95,12 @@
   html[data-font-size="6"] { --content-scale: 1.6; }
 
   * { box-sizing: border-box; }
+  /* Cu tastatura (Tab), elementul ales nu ramane ascuns sub bara de jos */
+  html { scroll-padding-bottom: calc(var(--navbar-bottom-h, 64px) + 0.5rem); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
 
   html, body {
     margin: 0;
@@ -140,28 +150,21 @@
     letter-spacing: -0.01em;
     margin: 0;
     line-height: 1.15;
-    white-space: nowrap;
-    overflow: hidden;
+    overflow-wrap: anywhere;
   }
 
   .tagline {
     margin: 0.35rem 0 0;
     font-size: clamp(0.66rem, 2.6vw, 0.85rem);
     color: var(--ink-soft);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
-
 
   .offline-status {
     margin: 0.3rem 0 0;
     font-size: 0.75rem;
     color: var(--teal);
+    line-height: 1.35;
     display: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .offline-status.visible { display: block; }
 
@@ -187,6 +190,18 @@
     border-bottom: 1px solid var(--rule);
   }
   .search-bar.visible { display: block; }
+  html:not([data-view="list"]) #listHeading { visibility: hidden; }
+  /* Caseta tine de lista: in articol, Setări, Favorite si Ajutor nu apare (textul ramane la intoarcere) */
+  html:not([data-view="list"]) .search-bar { display: none; }
+  .search-field { position: relative; }
+  #searchClearBtn {
+    all: unset; position: absolute; right: 0; top: 0; bottom: 0; width: 2.75rem; cursor: pointer;
+    display: grid; place-items: center; color: var(--ink-soft); font-size: 0.95rem;
+  }
+  .search-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; margin-top: 0.4rem; font-size: 0.8rem; color: var(--ink-soft); }
+  .search-info[hidden] { display: none; }
+  .search-scope-btn { all: unset; cursor: pointer; color: var(--teal); font-weight: 600; padding: 0.45rem 0; }
+  .search-scope-btn:focus-visible, #searchClearBtn:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; border-radius: 6px; }
   .search-bar input {
     width: 100%;
     box-sizing: border-box;
@@ -196,7 +211,7 @@
     background: var(--paper-raised);
     border: 1px solid var(--rule);
     border-radius: 8px;
-    padding: 0.6rem 0.8rem;
+    padding: 0.6rem 2.9rem 0.6rem 0.8rem;
   }
   .search-bar input:focus { outline: 2px solid var(--teal); outline-offset: -1px; }
 
@@ -319,14 +334,10 @@
   .src-count { font-size: 0.76rem; font-weight: 400; color: var(--ink-soft); }
   .src-count.partial { color: var(--teal); font-weight: 600; }
   details.src-group .order-list { margin-bottom: 0.6rem; }
-  .settings-toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+  .settings-toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: -0.3rem 0 0.2rem; }
 
   /* ---- Setari: liste de ordonare (categorii, surse) ---- */
   .settings-hint { font-size: 0.78rem; color: var(--ink-soft); margin: 0 0 0.5rem; line-height: 1.45; }
-  .order-group-label {
-    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
-    color: var(--ink-soft); margin: 0.9rem 0 0.3rem;
-  }
   .order-list { list-style: none; margin: 0; padding: 0; position: relative; }
   .order-row {
     display: flex;
@@ -356,9 +367,9 @@
     -webkit-touch-callout: none;
   }
   .order-row.dragging .drag-handle { cursor: grabbing; }
-  .order-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.45rem; }
+  .order-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.45rem; }
   .order-main input { accent-color: var(--teal); width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
-  .order-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .order-name { min-width: 0; overflow-wrap: anywhere; padding: 0.45rem 0; }
   .order-tag { font-size: 0.66rem; color: var(--ink-soft); border: 1px solid var(--rule); border-radius: 4px; padding: 0.05rem 0.3rem; flex-shrink: 0; }
   .order-arrows { display: flex; gap: 0.15rem; flex-shrink: 0; }
   .order-arrows button {
@@ -377,9 +388,11 @@
     cursor: pointer;
     font-size: 0.78rem;
     color: var(--teal);
-    margin-top: 0.4rem;
+    padding: 0.7rem 0;
     display: inline-block;
   }
+  .select-all-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+  .offline-actions { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
 
 
   /* Butoanele-chip de categorii si surse din panoul de filtre */
@@ -427,11 +440,9 @@
   @media (hover: hover) { button.panel-group-label:hover { color: var(--teal); } }
   .panel-hint { font-size: 0.74rem; color: var(--ink-soft); font-style: italic; margin: 0 0 0.2rem; }
   .panel-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .panel-link { all: unset; cursor: pointer; font-size: 0.8rem; color: var(--teal); }
 
 
   /* ---- Butoanele de filtre din bare si panoul de filtre ---- */
-  .nav-arrow { padding: 0.35rem 0.7rem; font-size: 0.95rem; }
   .filter-btn {
     width: 100%;
     min-width: 0;
@@ -441,7 +452,6 @@
     font-weight: 600;
   }
   .filter-btn .fb-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .filter-btn .fb-icon, .filter-btn .fb-chev { flex-shrink: 0; }
   .filter-btn[aria-expanded="true"] { background: var(--paper-raised); background: color-mix(in srgb, var(--teal) 18%, transparent); }
 
   .filter-sheet {
@@ -465,27 +475,14 @@
     border-radius: 16px 16px 0 0;
     animation: nestire-sheet-up 0.18s ease-out;
   }
-  .filter-sheet.top {
-    top: env(safe-area-inset-top, 0px);
-    border-radius: 0 0 16px 16px;
-    animation: nestire-sheet-down 0.18s ease-out;
-  }
   @keyframes nestire-sheet-up { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
-  @keyframes nestire-sheet-down { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
   .sheet-section-label {
     font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
     color: var(--ink-soft); margin: 0 0 0.45rem;
   }
   .sheet-grabber { width: 42px; height: 5px; border-radius: 3px; background: var(--rule); margin: 0 auto 0.8rem; }
-  .filter-sheet.top .sheet-grabber { margin: 0.8rem auto 0; }
   .sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; }
   .sheet-row .sheet-section-label { margin: 0; }
-  .combine-toggle {
-    all: unset; cursor: pointer; font-size: 0.74rem; color: var(--teal);
-    border: 1px solid var(--rule); border-radius: 999px; padding: 0.2rem 0.65rem;
-  }
-  .combine-toggle[aria-pressed="true"] { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 16%, transparent); font-weight: 600; }
-  .panel-hint.dedupe-hint { margin: -0.15rem 0 0.4rem; }
   /* Comutator pornit/oprit (folosit in panoul de filtre) - starea se vede din pozitia butonului */
   .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0.9rem 0 0.2rem; cursor: pointer; }
   .switch-row .switch-text { min-width: 0; }
@@ -495,13 +492,19 @@
     all: unset; flex-shrink: 0; cursor: pointer; position: relative;
     width: 2.6rem; height: 1.5rem; border-radius: 999px;
     background: var(--rule); transition: background 0.15s ease;
+    box-shadow: inset 0 0 0 1px var(--ink-soft); /* si oprit, comutatorul se vede clar */
   }
   button.switch::after {
     content: ''; position: absolute; top: 0.18rem; left: 0.18rem; width: 1.14rem; height: 1.14rem;
     border-radius: 50%; background: var(--paper); box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     transition: transform 0.15s ease;
   }
-  button.switch[aria-checked="true"] { background: var(--teal); }
+  button.switch[aria-checked="true"] { background: var(--teal); box-shadow: none; }
+  @media (forced-colors: active) { /* modul contrast ridicat din Windows */
+    button.switch { border: 1px solid ButtonText; }
+    button.switch::after { background: ButtonText; }
+    button.switch[aria-checked="true"] { background: Highlight; }
+  }
   button.switch[aria-checked="true"]::after { transform: translateX(1.1rem); }
   .dupe-toggle {
     all: unset; box-sizing: border-box; cursor: pointer; display: block;
@@ -637,7 +640,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .tab-btn .ico { width: 1.45rem; height: 1.45rem; }
-  .tab-label { font-size: 0.7rem; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab-label { font-size: min(0.7rem, 14px); font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab-btn[aria-current="page"], .tab-btn[aria-expanded="true"] { color: var(--teal); background: color-mix(in srgb, var(--teal) 12%, transparent); }
   .tab-btn[aria-pressed="true"] { color: var(--nav-highlight); }
   .tab-btn[aria-pressed="true"] .ico { fill: currentColor; }
@@ -704,10 +707,11 @@
     all: unset;
     display: block;
     width: 100%;
-    padding: 1rem 2.6rem 1rem 1.25rem;
+    padding: 1rem 3rem 1rem 1.25rem;
     cursor: pointer;
     box-sizing: border-box;
   }
+  .item-heading { margin: 0; font: inherit; } /* titlu pentru cititoarele de ecran; aspectul e al butonului */
   button.item-btn:hover, button.item-btn:focus-visible { background: var(--paper-raised); }
   button.item-btn::after { content: ''; display: block; clear: both; }
   button.item-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
@@ -715,22 +719,27 @@
   .fav-star {
     all: unset;
     position: absolute;
-    top: 0.85rem;
-    right: 1rem;
+    top: 0.35rem;
+    right: 0.3rem;
     cursor: pointer;
     font-size: 1.15rem;
     line-height: 1;
     color: var(--ink-soft);
-    padding: 0.2rem;
+    /* zona de atins 44x44, cu steluta desenata in acelasi loc */
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
   }
+  .fav-star:focus-visible { outline: 2px solid var(--teal); outline-offset: -4px; border-radius: 8px; }
   .fav-star.active { color: var(--nav-highlight); }
   .fav-star:hover { color: var(--teal); }
 
   .item-thumb {
     float: left;
     margin: 0.15rem 0.8rem 0.3rem 0;
-    width: 4.5rem;
-    height: 4.5rem;
+    width: 72px;
+    height: 72px;
     border-radius: 8px;
     object-fit: cover;
     background: var(--paper-raised);
@@ -740,6 +749,7 @@
   .item-title {
     font-family: var(--font-title);
     font-weight: 600;
+    display: block;
     font-size: calc(1.11rem * var(--content-scale));
     line-height: 1.3;
     margin: 0 0 0.5rem;
@@ -849,10 +859,27 @@
 
   .reading-source-link {
     display: inline-block;
-    margin-top: 1.5rem;
+    margin-top: 0.9rem;
+    padding: 0.6rem 0;
     font-size: 0.875rem;
     color: var(--ink-soft);
   }
+
+  /* Titlul articolului primeste focusul la deschidere (pentru tastatura), fara contur */
+  .reading-title:focus, .reader-pane:focus { outline: none; }
+  .saved-heading { font-family: var(--font-title); font-size: 1.15rem; margin: 1.8rem 0 0.2rem; }
+
+  /* Mesaj plutitor deasupra barei de jos */
+  .toast {
+    appearance: none; position: fixed; left: 50%; transform: translateX(-50%); z-index: 44;
+    bottom: calc(var(--navbar-bottom-h, 64px) + 0.75rem);
+    max-width: min(calc(100% - 2rem), 30rem); width: max-content;
+    border: 1px solid var(--teal); border-radius: 22px; padding: 0.65rem 1.1rem;
+    background: var(--ink); color: var(--paper); font-family: inherit; font-size: 0.85rem; font-weight: 600; line-height: 1.35;
+    text-align: center; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28); cursor: pointer;
+  }
+  .toast:disabled { cursor: default; font-weight: 400; }
+  .toast[hidden] { display: none; }
 
   /* States */
   .state { padding: 3.75rem 1.5rem; text-align: center; color: var(--ink-soft); font-size: 0.94rem; }
@@ -892,6 +919,11 @@
     z-index: 50;
   }
   .update-banner.visible { display: flex; }
+  .banner-actions { display: flex; gap: 0.4rem; }
+  @media (max-width: 480px) {
+    #installBanner { flex-wrap: wrap; }
+    #installBanner .banner-actions { margin-left: auto; }
+  }
   .update-banner button {
     appearance: none;
     border: 1px solid var(--paper);
@@ -957,6 +989,7 @@
     .side-panel .sheet-section-label:first-child { margin-top: 0.2rem; }
     li.item.is-open { background: color-mix(in srgb, var(--teal) 9%, transparent); box-shadow: inset 3px 0 0 var(--teal); }
     .filter-sheet, .read-progress, .aa-popover { display: none !important; }
+    .toast { bottom: 1.25rem; }
     .size-buttons { display: inline-flex; gap: 0.3rem; margin-right: 0.3rem; }
   }
 </style>
@@ -965,9 +998,9 @@
   <div class="app" id="app">
     <header class="masthead">
       <div class="masthead-text">
-        <p class="wordmark">Știri în neștire</p>
+        <h1 class="wordmark">Știri în neștire</h1>
         <p class="tagline" id="tagline">Fără cont. Fără reclame.</p>
-        <p class="offline-status" id="offlineStatus" role="status"></p>
+        <p class="offline-status" id="offlineStatus"></p>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="refreshBtn" aria-label="Reîmprospătează știrile" title="Reîmprospătează știrile"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.2h-4.2"/></svg></button>
@@ -976,10 +1009,14 @@
     </header>
 
     <div class="search-bar" id="searchBar">
-      <input type="text" id="searchInput" placeholder="Caută în titluri…" aria-label="Caută în titluri" autocomplete="off">
+      <div class="search-field">
+        <input type="text" id="searchInput" placeholder="Caută în titluri…" aria-label="Caută în titluri" autocomplete="off" enterkeyhint="search">
+        <button type="button" id="searchClearBtn" aria-label="Șterge căutarea" title="Șterge căutarea">✕</button>
+      </div>
+      <div class="search-info" id="searchInfo" hidden></div>
     </div>
 
-    <p class="list-heading" id="listHeading" aria-live="polite"></p>
+    <p class="list-heading" id="listHeading"></p>
 
     <div class="read-progress" aria-hidden="true"><div class="read-progress-fill" id="readProgressFill"></div></div>
 
@@ -1014,9 +1051,12 @@
       <span class="aa-big" aria-hidden="true">A</span>
     </div>
 
-    <!-- UN SINGUR panou de filtre: se deschide fie jos (de la butonul din bara de jos),
-         fie sus (de la cel din bara de sus) - niciodata amandoua deodata. -->
+    <!-- Panoul de categorii si surse, deschis din bara de jos -->
     <div class="filter-sheet" id="filterSheet" role="dialog" aria-label="Categorii și surse" hidden></div>
+
+    <!-- Mesaje scurte, vizibile si cand ai derulat in lista (ex. „3 știri noi ↑") -->
+    <button type="button" class="toast" id="toast" hidden></button>
+    <p class="visually-hidden" id="liveRegion" role="status"></p>
 
     <div class="update-banner" id="updateBanner" role="status">
       <span>O versiune nouă e disponibilă.</span>
@@ -1025,7 +1065,7 @@
 
     <div class="update-banner" id="installBanner">
       <span id="installBannerText">Instalează aplicația pentru acces rapid.</span>
-      <span style="display:flex; gap:0.4rem;">
+      <span class="banner-actions">
         <button id="installActionBtn">Instalează</button>
         <button id="installDismissBtn" aria-label="Închide">✕</button>
       </span>
@@ -1038,16 +1078,46 @@
   const SETTINGS_KEY = 'stiriNestireSettings';
   const LAST_FEED_KEY = 'stiriNestireLastFeed'; // instantaneu al ultimei liste incarcate cu succes, pt pornire offline
 
+  // localStorage poate lipsi (date de site blocate in browser) sau poate fi plin: aplicatia
+  // trebuie sa porneasca oricum. lsSet intoarce false daca nu s-a putut salva.
+  function lsGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
+  function lsSet(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } }
+
   function saveLastFeedSnapshot() {
-    try { localStorage.setItem(LAST_FEED_KEY, JSON.stringify({ items: allItems, sources: sourceMeta })); } catch {}
+    lsSet(LAST_FEED_KEY, JSON.stringify({ items: allItems, sources: sourceMeta, failed: failedSources, generatedAt: feedGeneratedAt }));
   }
   function loadLastFeedSnapshot() {
-    try { return JSON.parse(localStorage.getItem(LAST_FEED_KEY) || 'null'); } catch { return null; }
+    try {
+      const s = JSON.parse(lsGet(LAST_FEED_KEY) || 'null');
+      return s && Array.isArray(s.items) && s.items.length > 0 ? s : null;
+    } catch { return null; }
+  }
+
+  // Cerere JSON cu limita de timp: pe semnal slab, fara limita, aplicatia astepta la nesfarsit.
+  const FEED_TIMEOUT_MS = 12000;
+  const ARTICLE_TIMEOUT_MS = 25000; // Worker-ul asteapta si el site-ul publicatiei
+  async function fetchJson(url, timeoutMs, options = {}, controller = new AbortController()) {
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      if (!res.ok) throw new Error('server');
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function articleUrl(link) { return `${WORKER_URL}?article=${encodeURIComponent(link)}`; }
+
+  // Pluralul romanesc: 1 știre, 5 știri, 20 de știri, 101 știri, 120 de știri
+  function roCount(n, one, many) {
+    if (n === 1) return `1 ${one}`;
+    const rest = n % 100;
+    return n === 0 || (rest >= 1 && rest <= 19) ? `${n} ${many}` : `${n} de ${many}`;
   }
 
   const SHADE_PRESETS = [
     { id: 'default', label: 'Standard', light: '#20241F', dark: '#ECE8DC' },
-    { id: 'warm',    label: 'Alb cald',  light: '#3A2E1E', dark: '#F2E6C9' },
+    { id: 'warm',    label: 'Cald',  light: '#3A2E1E', dark: '#F2E6C9' },
     { id: 'cool',    label: 'Gri rece',  light: '#1E2733', dark: '#C9D6DD' },
     { id: 'sepia',   label: 'Sepia',     light: '#4B3621', dark: '#D9C9A3' }
   ];
@@ -1080,7 +1150,8 @@
     fontSize: '2',
     fontFamily: 'classic',
     shade: 'default',
-    selectedSources: null, // null = toate sursele descoperite
+    uncheckedSources: [], // sursele debifate in Setari (o sursa noua, adaugata ulterior, apare din prima)
+    selectedSources: null, // formatul vechi (sursele bifate); se transforma o singura data in uncheckedSources
     categoryOrder: null, // null = ordinea implicita (CATEGORY_ORDER); altfel, ordine aleasa de utilizator prin drag&drop
     sourceOrder: null, // null = ordinea implicita (descoperire); altfel, ordine aleasa de utilizator prin drag&drop
     activeCategories: null, // null = implicit ['Actualitati']; altfel, ultima selectie facuta de utilizator
@@ -1092,17 +1163,19 @@
   };
 
   function loadSettings() {
-    try {
-      const raw = localStorage.getItem(SETTINGS_KEY);
-      if (!raw) return { ...DEFAULT_SETTINGS };
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-    } catch {
-      return { ...DEFAULT_SETTINGS };
-    }
+    let saved = null;
+    try { saved = JSON.parse(lsGet(SETTINGS_KEY) || 'null'); } catch {}
+    const result = { ...DEFAULT_SETTINGS, ...(saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}) };
+    // O valoare de forma gresita nu trebuie sa blocheze pornirea
+    ['selectedSources', 'categoryOrder', 'sourceOrder', 'activeCategories', 'activeSources', 'uncheckedSources'].forEach(k => {
+      if (result[k] !== null && !Array.isArray(result[k])) result[k] = DEFAULT_SETTINGS[k];
+    });
+    result.uncheckedSources = [...(result.uncheckedSources || [])];
+    return result;
   }
 
   function saveSettings(settings) {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+    lsSet(SETTINGS_KEY, JSON.stringify(settings));
   }
 
   let settings = loadSettings();
@@ -1113,6 +1186,15 @@
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
     return ['light', 'dark', 'sepia'].includes(settings.theme) ? settings.theme : 'light';
+  }
+
+  // Mostrele din Setări arata culoarea textului pe tema de acum
+  function updateShadeDots() {
+    const dark = resolvedTheme() === 'dark';
+    document.querySelectorAll('#shadeGroup button').forEach(b => {
+      const preset = SHADE_PRESETS.find(p => p.id === b.dataset.value);
+      if (preset) b.querySelector('.shade-dot').style.background = dark ? preset.dark : preset.light;
+    });
   }
 
   function applyVisualSettings() {
@@ -1135,6 +1217,7 @@
     const themeColorMeta = document.getElementById('themeColorMeta');
     if (themeColorMeta) themeColorMeta.setAttribute('content', theme === 'dark' ? '#181B18' : theme === 'sepia' ? '#E5D5B0' : '#2C5F63');
 
+    updateShadeDots();
     // Sincronizam sliderele de marime text (panoul "Aa" si Setări) cu setarea curenta
     document.querySelectorAll('.font-size-slider').forEach(sl => { sl.value = settings.fontSize; });
 
@@ -1148,6 +1231,12 @@
 
   // ---- Construirea taburilor tip "segmented" ----
   function wireSegmented(groupEl, currentValue, onPick) {
+    const label = groupEl.parentElement.querySelector('.settings-label');
+    if (label) {
+      label.id = `${groupEl.id}Label`;
+      groupEl.setAttribute('role', 'group');
+      groupEl.setAttribute('aria-labelledby', label.id);
+    }
     Array.from(groupEl.children).forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.value === currentValue));
       btn.addEventListener('click', () => {
@@ -1157,10 +1246,74 @@
     });
   }
 
+  // ---- Istoric (butonul Înapoi) ----
+  // Fiecare pagina (articol, Setari...) e o intrare in istoric. In plus:
+  //  - ov: ce e deschis peste pagina ('search', 'filter', 'aa'); Înapoi inchide intai asta;
+  //  - reader: pe PC, articolul din dreapta; Înapoi il inchide;
+  //  - lvl: cate intrari sunt pana la lista; depth: cate articole deschise la rand.
+  // history.go() e asincron: scrierile cerute intre timp asteapta la coada.
+  // Pozitia in lista o punem noi (restoreListPosition); altfel browserul revine la pixelii vechi.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  let pendingPop = null;
+  const historyQueue = [];
+  function whenHistoryReady(fn) { if (pendingPop) historyQueue.push(fn); else fn(); }
+  function settleHistory() {
+    if (!pendingPop) return;
+    clearTimeout(pendingPop);
+    pendingPop = null;
+    // Pastram in istoric doar ce e chiar deschis
+    const s = history.state || {};
+    const ov = overlays(s).filter(isOverlayOpen);
+    if (ov.length !== overlays(s).length || (s.reader && !readerItem)) {
+      history.replaceState({ ...s, ov, reader: Boolean(s.reader && readerItem) }, '');
+    }
+    while (historyQueue.length && !pendingPop) historyQueue.shift()();
+  }
+  // Pas inapoi facut de aplicatie (pagina e deja redesenata), nu de utilizator
+  function silentBack(steps) {
+    if (steps <= 0) return;
+    pendingPop = setTimeout(settleHistory, 600); // plasa de siguranta, daca evenimentul nu vine
+    history.go(-steps);
+  }
+  function overlays(state = history.state) { return (state && Array.isArray(state.ov) && state.ov) || []; }
+  function isOverlayOpen(kind) {
+    if (kind === 'filter') return Boolean(filterSheetSide);
+    if (kind === 'aa') return !document.getElementById('aaPopover').hidden;
+    return document.getElementById('searchBar').classList.contains('visible');
+  }
+  function pushOverlay(kind) {
+    whenHistoryReady(() => {
+      if (!isOverlayOpen(kind) || overlays().includes(kind)) return;
+      history.pushState({ view: currentView, ...history.state, ov: [...overlays(), kind] }, '');
+    });
+  }
+  function dropOverlay(kind) {
+    whenHistoryReady(() => {
+      const ov = overlays(), i = ov.indexOf(kind);
+      if (i >= 0 && !isOverlayOpen(kind)) silentBack(ov.length - i);
+    });
+  }
+  function pushView(state) {
+    whenHistoryReady(() => {
+      const prev = history.state || { view: 'list' };
+      const next = { ...state, lvl: (prev.lvl || 0) + 1 };
+      if (state.view === 'article') next.depth = prev.view === 'article' ? (prev.depth || 1) + 1 : 1;
+      // Panoul de filtre sau "Aa" se inchide odata cu plecarea: intrarea lui e inlocuita
+      const top = overlays(prev).slice(-1)[0];
+      if (top === 'filter' || top === 'aa') history.replaceState(next, ''); else history.pushState(next, '');
+    });
+  }
+
+  // Titlul ferestrei spune unde esti (file de browser, cititoare de ecran)
+  function setPageTitle(title) {
+    document.title = title ? `${title} · Știri în neștire` : 'Știri în neștire';
+  }
+
   // ---- Pagina de Setari (randata in #main, navigabila ca un articol) ----
   function navigateToSettings() {
+    if (currentView === 'settings') return;
     rememberListPosition();
-    history.pushState({ view: 'settings' }, '');
+    pushView({ view: 'settings' });
     renderSettingsView();
   }
 
@@ -1237,7 +1390,7 @@
 
         <section class="settings-section">
           <h2 class="settings-section-title">Categorii și surse</h2>
-          <p class="settings-hint">Bifează sursele pe care vrei să le vezi și aranjează-le în ordinea preferată (trage de ⠿ sau folosește săgețile). Ordinea apare și în panoul de categorii din bara de jos; la „Ascunde știrile repetate” se afișează întâi sursa aflată mai sus.</p>
+          <p class="settings-hint">Bifează sursele pe care vrei să le vezi și aranjează-le în ordinea preferată (trage de ⠿ sau folosește săgețile). Ordinea apare și în ${isWide ? 'coloana din stânga' : 'panoul de categorii din bara de jos'}; la „Ascunde știrile repetate” se afișează întâi sursa aflată mai sus.</p>
           <div class="settings-toolbar">
             <button class="select-all-btn" id="selectAllBtn">Bifează toate sursele</button>
           </div>
@@ -1251,8 +1404,22 @@
         <section class="settings-section">
           <h2 class="settings-section-title">Citit fără internet</h2>
           <p class="offline-info" id="offlineInfo">Se calculează…</p>
-          <p class="settings-hint">Articolele se salvează din panoul de categorii, cu butonul „Salvează pentru citit fără internet”.</p>
-          <button class="select-all-btn" id="offlineClearBtn">Șterge acum articolele salvate</button>
+          <p class="settings-hint">Se salvează fiecare articol deschis și cele descărcate din panoul de categorii, cu butonul „Salvează pentru citit fără internet”. Articolele cu steluță își păstrează textul fără termen.</p>
+          <div class="offline-actions">
+            <button class="select-all-btn" id="offlineShowBtn">Vezi articolele salvate</button>
+            <button class="select-all-btn" id="offlineClearBtn">Șterge acum articolele salvate</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h2 class="settings-section-title">Copie a favoritelor</h2>
+          <p class="settings-hint">Favoritele stau doar pe acest dispozitiv. Descarcă o copie dacă schimbi telefonul sau vrei să nu le pierzi, apoi adaug-o pe celălalt.</p>
+          <div class="offline-actions">
+            <button class="select-all-btn" id="favExportBtn">Descarcă o copie</button>
+            <button class="select-all-btn" id="favImportBtn">Adaugă dintr-o copie</button>
+          </div>
+          <input type="file" id="favImportFile" accept=".json,application/json" hidden>
+          <p class="offline-info" id="favCopyInfo" role="status"></p>
         </section>
       </div>`;
 
@@ -1280,7 +1447,21 @@
     updateOfflineInfo();
     document.getElementById('offlineClearBtn').addEventListener('click', async () => {
       await offlineClear();
+      savedItems = [];
       updateOfflineInfo();
+    });
+    document.getElementById('offlineShowBtn').addEventListener('click', navigateToFavorites);
+    const copyInfo = document.getElementById('favCopyInfo');
+    const importFile = document.getElementById('favImportFile');
+    document.getElementById('favExportBtn').addEventListener('click', () => {
+      if (favorites.length === 0) { copyInfo.textContent = 'Nu ai încă articole la Favorite.'; return; }
+      exportFavorites();
+      copyInfo.textContent = `Copie cu ${roCount(favorites.length, 'articol', 'articole')}, în descărcări.`;
+    });
+    document.getElementById('favImportBtn').addEventListener('click', () => importFile.click());
+    importFile.addEventListener('change', async () => {
+      if (importFile.files[0]) copyInfo.textContent = await importFavorites(importFile.files[0]);
+      importFile.value = '';
     });
 
     const fontFamilyGroup = document.getElementById('fontFamilyGroup');
@@ -1300,12 +1481,10 @@
     SHADE_PRESETS.forEach(preset => {
       const btn = document.createElement('button');
       btn.dataset.value = preset.id;
-      btn.title = preset.label;
-      btn.setAttribute('aria-label', preset.label);
-      const previewColor = resolvedTheme() === 'dark' ? preset.dark : preset.light;
-      btn.innerHTML = `<span class="shade-dot" style="background:${previewColor}"></span><span class="shade-name">${escapeHtml(preset.label)}</span>`;
+      btn.innerHTML = `<span class="shade-dot"></span><span class="shade-name">${escapeHtml(preset.label)}</span>`;
       shadeGroup.appendChild(btn);
     });
+    updateShadeDots();
     wireSegmented(shadeGroup, settings.shade, value => {
       settings.shade = value; saveSettings(settings); applyVisualSettings();
     });
@@ -1316,7 +1495,9 @@
 
   // ---- Pagina de Ajutor ----
   function navigateToHelp() {
-    history.pushState({ view: 'help' }, '');
+    if (currentView === 'help') return;
+    rememberListPosition();
+    pushView({ view: 'help' });
     renderHelpView();
   }
 
@@ -1325,6 +1506,8 @@
     updateNavButtons();
     window.scrollTo(0, 0);
 
+    // Pe PC meniul e in coloana din stanga, nu in bara de jos
+    const menu = isWide ? 'coloana din stânga' : 'bara de jos';
     mainEl.innerHTML = `
       <div class="settings-page">
         <button class="back-btn" id="backBtn">Înapoi</button>
@@ -1350,26 +1533,28 @@
         <div class="settings-group">
           <p class="settings-label">Întrebări frecvente</p>
           <details class="faq"><summary>Cum aleg ce știri văd?</summary><div class="help-text">
-            <p>Primul buton din bara de jos deschide panoul cu <strong>categorii</strong> și <strong>surse</strong>. Atingi o categorie și lista se schimbă imediat. Cu „Mai multe categorii deodată” pornit poți alege mai multe.</p>
+            <p>${isWide ? 'În coloana din stânga ai' : 'Primul buton din bara de jos deschide panoul cu'} <strong>categorii</strong> și <strong>surse</strong>. Alegi o categorie și lista se schimbă imediat. Cu „Mai multe categorii deodată” pornit poți alege mai multe.</p>
             <p>La surse, „Toate sursele” arată tot; atingând surse anume, vezi doar știrile lor. La Internațional, atingând numele unei limbi (de ex. „English”) alegi toate sursele în acea limbă.</p>
             <p>Ce surse există în aplicație și în ce ordine apar le stabilești din <strong>Setări → Categorii și surse</strong>.</p>
-            <p>Panoul se închide trăgându-l în jos sau atingând în afara lui.</p>
+            ${isWide ? '' : '<p>Panoul se închide trăgându-l în jos, atingând în afara lui sau cu butonul înapoi al telefonului.</p>'}
           </div></details>
           <details class="faq"><summary>Ce face „Ascunde știrile repetate”?</summary><div class="help-text">
             <p>Când mai multe publicații scriu despre aceeași întâmplare, vezi un singur titlu, din sursa ta preferată. Sub el apare „Și la: …”: atingi și vezi cum au relatat-o celelalte.</p>
             <p>Sunt grupate doar titlurile în aceeași limbă, apărute la cel mult o zi și jumătate unul de altul. Gruparea se face după cuvintele din titlu, deci pot scăpa câteva dubluri formulate foarte diferit.</p>
           </div></details>
           <details class="faq"><summary>Cum caut o știre?</summary><div class="help-text">
-            <p>Butonul „Caută” din bara de jos deschide o casetă sus. Lista se filtrează pe măsură ce scrii; se caută în titluri.</p>
+            <p>Butonul „Caută” din ${menu} deschide o casetă sus. Lista se filtrează pe măsură ce scrii. Se caută în titluri; diacriticele și ordinea cuvintelor nu contează („stiinta” găsește „știința”).</p>
+            <p>Întâi vezi rezultatele din categoria aleasă. Dacă sunt și în altele, butonul „Caută în toate” îți arată câte și le aduce.</p>
           </div></details>
           <details class="faq"><summary>Cum păstrez un articol pentru mai târziu?</summary><div class="help-text">
-            <p>Atinge steluța ☆ de lângă titlu (sau din bara de jos, în articol). Articolul rămâne la „Favorite” chiar dacă dispare din lista de știri.</p>
+            <p>Apasă steluța ☆ de lângă titlu (sau din articol). Articolul rămâne la „Favorite” chiar dacă dispare din lista de știri, iar textul lui se salvează și se poate citi fără internet cât timp are steluță.</p>
+            <p>Favoritele stau doar pe acest dispozitiv. Din <strong>Setări → Copie a favoritelor</strong> le poți descărca într-un fișier și adăuga pe alt telefon.</p>
           </div></details>
           <details class="faq"><summary>Pot citi fără internet?</summary><div class="help-text">
-            <p>Da. În panoul de categorii, butonul „Salvează pentru citit fără internet” păstrează textul articolelor din selecția curentă (cel mult 40 odată). Le poți citi apoi și în avion sau la metrou. Se șterg singure după 14 zile; le poți șterge și din Setări.</p>
+            <p>Da. ${isWide ? 'În coloana din stânga' : 'În panoul de categorii'}, butonul „Salvează pentru citit fără internet” păstrează textul articolelor din selecția curentă (cel mult 40 odată). Le poți citi apoi și în avion sau la metrou. Le găsești și în pagina „Favorite”, sub cele cu steluță. Se șterg singure după 14 zile; le poți șterge și din Setări.</p>
           </div></details>
           <details class="faq"><summary>Cum măresc textul sau schimb aspectul?</summary><div class="help-text">
-            <p>În articol, butonul „Aa” din bara de jos. Din <strong>Setări → Aspect</strong> alegi și tema (deschis, întunecat, sepia sau automat), fontul, culoarea textului și alinierea.</p>
+            <p>În articol, ${isWide ? 'butoanele „A−” și „A+” de sus' : 'butonul „Aa” din bara de jos'}. Din <strong>Setări → Aspect</strong> alegi și tema (deschis, întunecat, sepia sau automat), fontul, culoarea textului și alinierea.</p>
             <p>Textul aliniat la ambele margini e despărțit în silabe, după regulile DOOM. Când textul e foarte mare și pe rând încap prea puține cuvinte, rândurile se aliniază automat la stânga, ca să nu apară spații mari.</p>
           </div></details>
           <details class="faq"><summary>Cum scap de articolele deja citite?</summary><div class="help-text">
@@ -1382,16 +1567,16 @@
             <p>Unele site-uri blochează citirea automată sau au articole doar pentru abonați. Aplicația îți spune pe scurt motivul și îți dă linkul către articolul original. Dacă textul pare scurt, restul poate fi doar pentru abonați.</p>
           </div></details>
           <details class="faq"><summary>Ce înseamnă „≈” lângă oră?</summary><div class="help-text">
-            <p>Unele surse nu publică ora reală (de exemplu Ziarul Lumina folosește data ediției tipărite). Pentru ele, ora cu „≈” e momentul în care aplicația a văzut prima dată articolul.</p>
+            <p>Unele surse nu publică ora reală (de exemplu Ziarul Lumina folosește data ediției tipărite). Pentru ele, ora cu „≈” (în articol, „aprox.”) e momentul în care aplicația a văzut prima dată articolul.</p>
           </div></details>
           <details class="faq"><summary>De ce unele articole au butoanele în altă limbă?</summary><div class="help-text">
             <p>La sursele în franceză, engleză sau germană, mesajele din pagina articolului apar în limba articolului, ca să citești totul unitar.</p>
           </div></details>
           <details class="faq"><summary>Cum aduc cele mai noi știri?</summary><div class="help-text">
-            <p>Butonul ↻ de sus. Aplicația se actualizează și singură când revii în ea după mai mult de 5 minute.</p>
+            <p>Butonul ↻ de sus. Aplicația se actualizează și singură când revii în ea după mai mult de 5 minute sau când revine internetul. Dacă lista e mai veche de o jumătate de oră, scrie asta sub titlul aplicației.</p>
           </div></details>
           <details class="faq"><summary>Cum mă întorc sau trec la articolul următor?</summary><div class="help-text">
-            <p>În articol: „Înapoi” din bara de jos sau butonul înapoi al telefonului. La finalul articolului, „Articolul următor” deschide următoarea știre din lista ta. Lista revine exact unde rămăseseși.</p>
+            <p>${isWide ? 'Articolul se închide cu „Închide”, cu Esc sau cu butonul înapoi al browserului.' : '„Înapoi” din bara de jos te duce direct la listă, oricâte articole ai citit la rând; butonul înapoi al telefonului merge pas cu pas.'} La finalul articolului, „Articolul următor” deschide următoarea știre din lista ta. Lista revine exact unde rămăseseși.</p>
             <p>Pe calculator: <span class="kbd">/</span> caută, <span class="kbd">j</span> / <span class="kbd">k</span> articolul următor / anterior, <span class="kbd">f</span> favorit, <span class="kbd">Esc</span> închide.</p>
           </div></details>
           <details class="faq"><summary>Cum instalez sau recomand aplicația?</summary><div class="help-text">
@@ -1405,11 +1590,13 @@
             <p>Un agregator personal de știri: adună titlurile din publicațiile alese și le afișează într-un singur loc, fără reclame. Nu produce jurnalism propriu și nu garantează corectitudinea materialelor publicate de sursele externe — pentru context complet, consultă articolul original.</p>
           </div></details>
           <details class="faq"><summary>De unde vin articolele</summary><div class="help-text">
-            <p>Din fluxurile publice RSS/Atom ale surselor: titlu, dată, sursă și, dacă există, o imagine. Drepturile asupra conținutului aparțin publicațiilor originale; linkul către articolul original e mereu disponibil. Ordinea și frecvența știrilor depind de fiecare sursă.</p>
+            <p>Titlul, data, sursa și imaginea vin din fluxurile publice RSS/Atom ale surselor sau, la câteva (Historia, Republica), direct de pe pagina lor de titluri. Când deschizi un articol, textul e citit pe loc din pagina originală și afișat fără meniuri și reclame. Drepturile asupra conținutului aparțin publicațiilor originale; linkul către articolul original e mereu disponibil. Ordinea și frecvența știrilor depind de fiecare sursă.</p>
           </div></details>
           <details class="faq"><summary>Confidențialitate</summary><div class="help-text">
-            <p>Aplicația nu cere cont, nu afișează reclame, nu vinde date personale și nu folosește cookie-uri de publicitate. Preferințele tale (temă, font, surse alese, favorite) sunt salvate doar pe acest dispozitiv.</p>
-            <p>Găzduirea (GitHub Pages și Cloudflare) poate procesa date tehnice minime — adresă IP, informații despre browser — conform politicilor proprii ale acestor servicii.</p>
+            <p>Aplicația nu cere cont, nu afișează reclame, nu vinde date personale și nu folosește cookie-uri de publicitate. Preferințele tale (temă, font, surse alese, favorite, articole citite și salvate) sunt păstrate doar pe acest dispozitiv.</p>
+            <p>Când deschizi un articol sau îi pui steluță, adresa lui ajunge la serverul aplicației (Cloudflare), care îi aduce textul; tot prin el vin și pozele. Site-urile publicațiilor nu văd cine citește.</p>
+            <p>Fonturile se descarcă de la Google Fonts, iar numărul de vizite se măsoară anonim, fără cookie-uri, cu Cloudflare Web Analytics.</p>
+            <p>Aceste servicii și găzduirea (GitHub Pages) pot procesa date tehnice minime — adresă IP, informații despre browser — conform politicilor lor.</p>
           </div></details>
         </div>
       </div>`;
@@ -1420,15 +1607,19 @@
 
   // ---- Pagina de Favorite ----
   function navigateToFavorites() {
+    if (currentView === 'favorites') return;
     rememberListPosition();
-    history.pushState({ view: 'favorites' }, '');
+    pushView({ view: 'favorites' });
     renderFavoritesView();
   }
 
-  function renderFavoritesView() {
+  // Favoritele si, sub ele, articolele salvate pentru citit fara internet.
+  function renderFavoritesView({ keepScroll = false } = {}) {
+    const y = keepScroll ? window.scrollY : 0;
+    const activeLi = document.activeElement && document.activeElement.closest('#main li.item');
+    const focusIndex = activeLi && currentView === 'favorites' ? [...mainEl.querySelectorAll('li.item')].indexOf(activeLi) : -1;
     currentView = 'favorites';
     updateNavButtons();
-    window.scrollTo(0, 0);
 
     mainEl.innerHTML = '';
     const wrap = document.createElement('div');
@@ -1439,60 +1630,85 @@
     mainEl.appendChild(wrap);
     document.getElementById('backBtn').addEventListener('click', goBackInApp);
 
+    const addList = (items, from) => {
+      const ul = document.createElement('ul');
+      ul.className = 'list';
+      ul.style.margin = '0 -1.25rem'; // aliniaza cu marginile paginii, la fel ca lista principala
+      items.forEach(item => ul.appendChild(buildListItem(item, { from })));
+      wrap.appendChild(ul);
+    };
     if (favorites.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'state';
-      empty.textContent = 'Niciun articol favorit încă. Apasă pe steluță lângă un titlu ca să-l salvezi aici.';
+      empty.textContent = 'Niciun articol favorit încă. Apasă pe steluță lângă un titlu ca să-l păstrezi aici, cu tot cu text.';
       wrap.appendChild(empty);
-      return;
+    } else {
+      addList(favorites, 'favorites');
     }
-
-    const ul = document.createElement('ul');
-    ul.className = 'list';
-    ul.style.margin = '0 -1.25rem'; // aliniaza cu marginile paginii, la fel ca lista principala
-
-    favorites.forEach(item => {
-      const li = document.createElement('li');
-      li.className = 'item';
-
-      const btn = document.createElement('button');
-      btn.className = 'item-btn';
-      if (item.image) {
-        const img = document.createElement('img');
-        img.className = 'item-thumb';
-        img.src = `${WORKER_URL}?image=${encodeURIComponent(item.image)}`;
-        img.alt = '';
-        img.loading = 'lazy';
-        img.addEventListener('error', () => img.remove());
-        btn.appendChild(img);
+    const finish = () => {
+      window.scrollTo(0, y);
+      if (focusIndex >= 0) {
+        // dupa scoaterea unui favorit, focusul trece pe urmatorul din lista
+        const items = mainEl.querySelectorAll('li.item');
+        const next = items[Math.min(focusIndex, items.length - 1)];
+        if (next) next.querySelector('.fav-star').focus({ preventScroll: true });
       }
-      const textWrap = document.createElement('div');
-      textWrap.className = 'item-text';
-      const title = document.createElement('p');
-      title.className = 'item-title' + (readLinks.has(item.link) ? ' is-read' : '');
-      title.textContent = item.title;
-      const meta = document.createElement('div');
-      meta.className = 'item-meta';
-      meta.innerHTML = `<span class="source-tag" style="color:${colorForSource(item.source)}">${escapeHtml(item.source)}</span>`;
-      textWrap.appendChild(title);
-      textWrap.appendChild(meta);
-      btn.appendChild(textWrap);
-      btn.addEventListener('click', () => navigateToArticle(item));
-
-      const star = document.createElement('button');
-      star.className = 'fav-star active';
-      star.setAttribute('aria-label', 'Scoate din favorite');
-      star.textContent = '★';
-      star.addEventListener('click', () => {
-        toggleFavorite(item);
-        renderFavoritesView(); // reafisam lista, fara elementul scos
-      });
-
-      li.appendChild(btn);
-      li.appendChild(star);
-      ul.appendChild(li);
+    };
+    const addSaved = () => {
+      if (savedItems.length === 0) return;
+      const h = document.createElement('h2');
+      h.className = 'saved-heading';
+      h.textContent = `Salvate pentru citit fără internet (${savedItems.length})`;
+      const hint = document.createElement('p');
+      hint.className = 'settings-hint';
+      hint.textContent = 'Articolele deschise sau salvate de tine; se șterg singure după 14 zile.';
+      wrap.appendChild(h);
+      wrap.appendChild(hint);
+      addList(savedItems, 'saved');
+    };
+    savedItems = savedItems.filter(i => !isFavorite(i.link));
+    addSaved();
+    finish();
+    offlineList().then(items => {
+      if (!wrap.isConnected || items.map(i => i.link).join() === savedItems.map(i => i.link).join()) return;
+      savedItems = items;
+      const h = wrap.querySelector('.saved-heading');
+      if (h) while (h.nextSibling) h.nextSibling.remove();
+      if (h) h.remove();
+      addSaved();
     });
-    wrap.appendChild(ul);
+  }
+
+  // ---- Copie de siguranta a favoritelor (fisier) ----
+  function exportFavorites() {
+    const blob = new Blob([JSON.stringify({ app: 'stiri-in-nestire', favorites }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `favorite-stiri-in-nestire-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  async function importFavorites(file) {
+    let list;
+    try {
+      const data = JSON.parse(await file.text());
+      list = Array.isArray(data) ? data : data.favorites;
+      if (!Array.isArray(list)) throw new Error();
+    } catch { return 'Fișierul nu e o copie a favoritelor din „Știri în neștire”.'; }
+    if (lsGet(FAV_KEY) !== null) favorites = loadFavorites();
+    const text = v => typeof v === 'string' ? v : '';
+    const fresh = [];
+    list.forEach(f => {
+      if (!f || !text(f.title) || !isHttpLink(f.link) || isFavorite(f.link) || fresh.some(x => x.link === f.link)) return;
+      fresh.push({ link: f.link, title: f.title, source: text(f.source), date: text(f.date), image: isHttpLink(f.image) ? f.image : null,
+        lang: READING_STRINGS[f.lang] ? f.lang : 'ro', ...(f.dateEstimated ? { dateEstimated: true } : {}) });
+    });
+    if (fresh.length === 0) return 'Toate articolele din copie sunt deja la Favorite.';
+    favorites = [...favorites, ...fresh];
+    if (!saveFavorites()) return 'Nu am putut salva favoritele pe acest dispozitiv.';
+    syncStars();
+    syncFavoriteTexts();
+    return `${roCount(fresh.length, 'articol adăugat', 'articole adăugate')} la Favorite.`;
   }
 
   // ---- Header: buton de cautare (butoanele statice, cablate o singura data) ----
@@ -1538,17 +1754,37 @@
       if (!readerItem) renderReaderPlaceholder();
     } else {
       if (bar.parentElement === side) document.getElementById('app').insertBefore(bar, document.getElementById('aaPopover'));
-      if (readerItem) closeReaderPane();
     }
     updateMenuCue();
     if (typeof updateStickyOffsets === 'function') updateStickyOffsets();
   }
   wideQuery.addEventListener('change', () => {
     const wasArticle = !isWide && currentView === 'article' ? currentArticleItem : null;
+    const wasReader = isWide ? readerItem : null;
+    const from = wasArticle ? articleFrom : readerFrom;
+    const pane = document.getElementById('readerPane');
+    const box = wasReader ? pane : document.documentElement;
+    const ratio = box.scrollTop / Math.max(1, box.scrollHeight - box.clientHeight);
+    const keepPlace = () => {
+      const target = isWide ? pane : document.documentElement;
+      target.scrollTop = ratio * (target.scrollHeight - target.clientHeight);
+    };
     isWide = wideQuery.matches;
+    if (!isWide) { readerItem = null; pane.innerHTML = ''; }
     applyLayout();
-    // Articol deschis pe ecran ingust, apoi fereastra marita: il mutam in panoul din dreapta
-    if (isWide && wasArticle) { renderList(); openInReader(wasArticle, 'list'); }
+    if (isWide && wasArticle) {
+      // Articol deschis pe ecran ingust, apoi fereastra marita: il mutam in panoul din dreapta
+      const s = history.state || {};
+      history.replaceState({ ...s, view: 'list', reader: true, item: wasArticle, from, ov: [], lvl: 0 }, '');
+      renderList();
+      openInReader(wasArticle, from, { push: false }).then(keepPlace);
+    } else if (!isWide && wasReader) {
+      // Invers (tableta rotita): articolul ramane deschis, pe toata pagina
+      history.replaceState({ view: 'article', item: wasReader, from, depth: 1, lvl: 1 }, '');
+      renderArticleView(wasReader, from).then(keepPlace);
+    } else if (currentView === 'list') {
+      renderList({ keepScroll: true });
+    }
   });
   function updatePaneProgress() {
     const pane = document.getElementById('readerPane');
@@ -1580,22 +1816,44 @@
       if (li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
     }
   }
-  function openInReader(item, from) {
+  let readerFrom = 'list';
+  function openInReader(item, from, { push = true } = {}) {
+    const wasOpen = Boolean(readerItem);
     readerItem = item;
-    renderArticleView(item, from, true);
+    readerFrom = from || 'list';
+    if (push) {
+      whenHistoryReady(() => {
+        const s = history.state || { view: 'list' };
+        const next = { ...s, reader: true, item, from: readerFrom };
+        if (s.reader && wasOpen) history.replaceState(next, '');
+        else history.pushState({ ...next, lvl: s.view && s.view !== 'list' ? (s.lvl || 0) + 1 : 0 }, '');
+      });
+    }
+    const done = renderArticleView(item, readerFrom, true);
     markOpenInList(item.link);
+    return done;
   }
-  function closeReaderPane() {
+  function closeReaderPane({ fromHistory = false } = {}) {
+    const link = readerItem && readerItem.link;
+    const hadFocus = document.getElementById('readerPane').contains(document.activeElement);
     readerItem = null;
     articleRenderToken++; // un raspuns intarziat nu mai deseneaza nimic
     renderReaderPlaceholder();
     markOpenInList(null);
+    if (link && hadFocus) focusListItem(link);
+    setPageTitle(currentView === 'list' ? '' : document.title.split(' · ')[0]);
+    if (!fromHistory) whenHistoryReady(() => { if (history.state && history.state.reader && !readerItem) silentBack(1); });
+  }
+  function focusListItem(link) {
+    const li = [...document.querySelectorAll('#main li.item')].find(x => x.dataset.link === link);
+    const btn = li && li.querySelector('.item-btn');
+    if (btn) btn.focus({ preventScroll: true });
   }
 
   // ---- Bun venit: o carte mica, o singura data, deasupra primei stiri ----
   const WELCOME_KEY = 'stiriNestireWelcomeSeen';
   function maybeAddWelcomeCard() {
-    try { if (localStorage.getItem(WELCOME_KEY)) return; } catch { return; }
+    try { if (localStorage.getItem(WELCOME_KEY)) return; } catch { return; } // fara stocare, cartea ar reveni mereu
     if (searchQuery) return;
     const card = document.createElement('section');
     card.className = 'welcome-card';
@@ -1619,11 +1877,11 @@
     actions.innerHTML = `<button type="button" class="primary" data-act="ok">Am înțeles</button><button type="button" data-act="help">Cum funcționează?</button>`;
     card.appendChild(actions);
     const dismiss = () => {
-      try { localStorage.setItem(WELCOME_KEY, '1'); } catch {}
+      lsSet(WELCOME_KEY, '1');
       card.remove();
     };
     actions.querySelector('[data-act="ok"]').addEventListener('click', dismiss);
-    actions.querySelector('[data-act="help"]').addEventListener('click', () => { dismiss(); rememberListPosition(); navigateToHelp(); });
+    actions.querySelector('[data-act="help"]').addEventListener('click', () => { dismiss(); navigateToHelp(); });
     mainEl.appendChild(card);
   }
 
@@ -1634,20 +1892,23 @@
   function updateMenuCue() {
     const tagline = document.getElementById('tagline');
     if (!tagline) return;
-    let used = false;
-    try { used = Boolean(localStorage.getItem(BAR_USED_KEY)); } catch {}
+    const used = Boolean(lsGet(BAR_USED_KEY));
     const showCue = !used && !isWide; // pe PC meniul e in coloana din stanga, la vedere
     tagline.textContent = showCue ? 'Meniul aplicației e în bara de jos ↓' : TAGLINE_TEXT;
     tagline.classList.toggle('menu-cue', showCue);
   }
-  function closeAaPopover() {
+  function closeAaPopover({ fromHistory = false } = {}) {
     const pop = document.getElementById('aaPopover');
-    if (pop && !pop.hidden) {
-      pop.hidden = true;
-      document.getElementById('aaBtn').setAttribute('aria-expanded', 'false');
-    }
+    if (pop.hidden) return;
+    const hadFocus = pop.contains(document.activeElement);
+    pop.hidden = true;
+    const btn = document.getElementById('aaBtn');
+    btn.setAttribute('aria-expanded', 'false');
+    if (hadFocus) btn.focus({ preventScroll: true });
+    if (!fromHistory) dropOverlay('aa');
   }
   let currentArticleItem = null;
+  let articleFrom = 'list';
   function syncBarFav() {
     const btn = document.getElementById('barFavBtn');
     if (!btn || !currentArticleItem) return;
@@ -1658,17 +1919,17 @@
   function initTabBar() {
     const bar = document.getElementById('navBarBottom');
     bar.addEventListener('click', () => {
-      try {
-        if (!localStorage.getItem(BAR_USED_KEY)) { localStorage.setItem(BAR_USED_KEY, '1'); updateMenuCue(); }
-      } catch {}
+      if (!lsGet(BAR_USED_KEY)) { lsSet(BAR_USED_KEY, '1'); updateMenuCue(); }
     });
     updateMenuCue();
-    document.getElementById('barBackBtn').addEventListener('click', goBackInApp);
+    document.getElementById('barBackBtn').addEventListener('click', goBackToOrigin); // direct la lista, oricate articole ai citit la rand
     document.getElementById('aaBtn').addEventListener('click', e => {
       e.stopPropagation();
       const pop = document.getElementById('aaPopover');
-      pop.hidden = !pop.hidden;
-      e.currentTarget.setAttribute('aria-expanded', String(!pop.hidden));
+      if (!pop.hidden) { closeAaPopover(); return; }
+      pop.hidden = false;
+      e.currentTarget.setAttribute('aria-expanded', 'true');
+      pushOverlay('aa');
     });
     document.addEventListener('click', e => {
       const pop = document.getElementById('aaPopover');
@@ -1682,7 +1943,6 @@
     document.getElementById('barFavBtn').addEventListener('click', () => {
       const b = document.getElementById('favStarReading');
       if (b) b.click();
-      syncBarFav();
     });
   }
 
@@ -1695,8 +1955,6 @@
     });
     document.getElementById('refreshBtn').addEventListener('click', () => loadFeed({ mode: 'manual' }));
     document.getElementById('helpBtn').addEventListener('click', () => {
-      if (currentView === 'help') return;
-      rememberListPosition();
       navigateToHelp();
     });
 
@@ -1705,35 +1963,106 @@
     initTabBar();
 
     document.getElementById('searchBtn').addEventListener('click', () => {
-      const bar = document.getElementById('searchBar');
       const input = document.getElementById('searchInput');
-      if (currentView !== 'list') {
-        // din Favorite / Setări / Ajutor: cautarea se face in lista de stiri
-        renderList();
-        if (bar.classList.contains('visible')) { window.scrollTo(0, 0); input.focus(); return; }
-      }
-      const isOpen = bar.classList.toggle('visible');
+      const wasOpen = isOverlayOpen('search');
+      const away = currentView !== 'list'; // din Favorite / Setări / Ajutor: cautarea se face in lista de stiri
+      if (away) renderList();
+      if (wasOpen && !away && window.scrollY < 80) { closeSearch(); return; }
+      // deschisa, dar derulat in jos: intai aducem caseta la vedere
+      openSearch();
       window.scrollTo(0, 0);
-      document.getElementById('searchBtn').setAttribute('aria-expanded', String(isOpen));
-      if (isOpen) {
-        input.focus();
-      } else {
-        input.value = '';
-        searchQuery = '';
-        renderList();
-      }
+      input.focus();
+    });
+    document.getElementById('searchClearBtn').addEventListener('click', () => {
+      const input = document.getElementById('searchInput');
+      if (!input.value) { closeSearch(); return; }
+      input.value = '';
+      applySearch('');
+      input.focus();
     });
     // Lista se redeseneaza la ~150 ms dupa ultima litera, nu la fiecare tasta.
-    let searchTimer = null;
     document.getElementById('searchInput').addEventListener('input', e => {
-      const value = e.target.value.trim().toLowerCase();
+      const value = e.target.value;
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => {
-        if (value === searchQuery) return;
-        searchQuery = value;
-        renderList();
-      }, 150);
+      searchTimer = setTimeout(() => applySearch(value), 150);
     });
+  }
+
+  // ---- Cautare in titluri ----
+  // Fara diacritice si in orice ordine a cuvintelor: "stiinta" gaseste "știința".
+  let searchTimer = null;
+  let searchAll = false; // true = in toate categoriile (butonul "Caută în toate")
+  function applySearch(value, all = searchAll) {
+    clearTimeout(searchTimer);
+    const query = value.trim();
+    if (query === searchQuery && all === searchAll) return;
+    searchQuery = query;
+    searchAll = Boolean(query) && all;
+    searchWords = normalizeForMatch(query).split(/\s+/).filter(Boolean);
+    renderList();
+    if (query) announce(`${roCount(poolItems().length, 'rezultat', 'rezultate')} pentru „${query}”`);
+  }
+  const normalizedTitles = new WeakMap();
+  function matchesSearch(item) {
+    let title = normalizedTitles.get(item);
+    if (title === undefined) { title = normalizeForMatch(item.title); normalizedTitles.set(item, title); }
+    return searchWords.every(w => title.includes(w));
+  }
+  function openSearch() {
+    document.getElementById('searchBar').classList.add('visible');
+    document.getElementById('searchBtn').setAttribute('aria-expanded', 'true');
+    pushOverlay('search');
+  }
+  function closeSearch({ fromHistory = false } = {}) {
+    if (!isOverlayOpen('search')) return;
+    const input = document.getElementById('searchInput');
+    const hadFocus = document.getElementById('searchBar').contains(document.activeElement);
+    document.getElementById('searchBar').classList.remove('visible');
+    document.getElementById('searchBtn').setAttribute('aria-expanded', 'false');
+    clearTimeout(searchTimer);
+    input.value = '';
+    if (hadFocus) document.getElementById('searchBtn').focus({ preventScroll: true });
+    if (!fromHistory) dropOverlay('search');
+    if (searchQuery) {
+      searchQuery = ''; searchWords = []; searchAll = false;
+      if (currentView === 'list') renderList();
+    }
+  }
+  // Randul de sub caseta: cate rezultate sunt si butonul spre toate categoriile
+  function searchScopeLabel() {
+    const btn = document.querySelector('#filterBtnBottom .fb-label');
+    return (btn && btn.dataset.scope) || 'categoria aleasă';
+  }
+  function searchAllButton(count) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'search-scope-btn';
+    b.textContent = searchAll ? `Doar în ${searchScopeLabel()}` : `Caută în toate (${count})`;
+    b.addEventListener('click', () => {
+      applySearch(document.getElementById('searchInput').value, !searchAll);
+      document.getElementById('searchInput').focus({ preventScroll: true });
+    });
+    return b;
+  }
+  function countEverywhere() {
+    const before = searchAll;
+    searchAll = true;
+    const n = basePool().length;
+    searchAll = before;
+    return n;
+  }
+  function renderSearchInfo(found) {
+    const info = document.getElementById('searchInfo');
+    info.innerHTML = '';
+    info.hidden = !searchQuery;
+    if (!searchQuery) return;
+    const text = document.createElement('span');
+    const narrowed = activeCategories.size > 0 || activeSources.size > 0;
+    text.textContent = `${roCount(found, 'rezultat', 'rezultate')} în ${searchAll || !narrowed ? 'toate categoriile' : searchScopeLabel()}`;
+    info.appendChild(text);
+    if (!narrowed) return;
+    const all = searchAll ? 0 : countEverywhere();
+    if (searchAll || all > found) info.appendChild(searchAllButton(all));
   }
 
   // Reordonare verticala, prin maner (⠿). Doar manerul preia gestul (touch-action: none),
@@ -1852,12 +2181,6 @@
     </li>`;
   }
 
-  // Dupa orice schimbare in Setari, prima pagina se actualizeaza imediat
-  // (barele de categorii si surse raman vizibile si pe pagina de Setari).
-  function refreshFrontFilters() {
-    refreshFilterUi();
-  }
-
   function renderCategoryOrderList() {
     const list = document.getElementById('categoryOrderList');
     if (!list) return;
@@ -1868,7 +2191,7 @@
     makeVerticalSortable(list, () => {
       settings.categoryOrder = [...list.querySelectorAll('.order-row')].map(r => r.dataset.id);
       saveSettings(settings);
-      refreshFrontFilters();
+      refreshFilterUi();
       renderSourceChecklist(); // grupurile de surse urmeaza ordinea categoriilor
     });
   }
@@ -1888,8 +2211,7 @@
     const container = document.getElementById('sourceChecklist');
     if (!container) return;
     container.innerHTML = '';
-    const discovered = sourceMeta.map(s => s.name);
-    const effectiveSelected = settings.selectedSources || discovered;
+    const isChecked = name => !settings.uncheckedSources.includes(name);
 
     function persistSourceOrder() {
       settings.sourceOrder = [...container.querySelectorAll('.order-row')].map(r => r.dataset.id);
@@ -1907,8 +2229,7 @@
       group.innerHTML = `<summary>${escapeHtml(CATEGORY_LABELS[cat] || cat)} <span class="src-count"></span></summary>`;
       const countEl = group.querySelector('.src-count');
       const refreshCount = () => {
-        const selected = settings.selectedSources || discovered;
-        const checkedCount = sources.filter(s => selected.includes(s.name)).length;
+        const checkedCount = sources.filter(s => isChecked(s.name)).length;
         countEl.textContent = `${checkedCount} din ${sources.length} ${sources.length === 1 ? 'sursă' : 'surse'}`
           + (down ? ` · ${down} indisponibil${down === 1 ? 'ă' : 'e'}` : '');
         countEl.classList.toggle('partial', checkedCount < sources.length);
@@ -1922,7 +2243,7 @@
       const list = document.createElement('ul');
       list.className = 'order-list';
       list.innerHTML = sources.map(s => orderRowHtml(s.name, `
-        <input type="checkbox" ${effectiveSelected.includes(s.name) ? 'checked' : ''} aria-label="Afișează ${escapeHtml(s.name)}">
+        <input type="checkbox" ${isChecked(s.name) ? 'checked' : ''} aria-label="Afișează ${escapeHtml(s.name)}">
         <span class="order-name">${escapeHtml(s.name)}</span>
         ${s.country !== 'RO' ? `<span class="order-tag" title="Țara sursei">${escapeHtml(s.country)}</span>` : ''}
         ${failedSources.includes(s.name) ? '<span class="source-down" title="Nu a răspuns la ultima actualizare; articolele ei mai vechi rămân în listă">indisponibilă</span>' : ''}`)).join('');
@@ -1934,15 +2255,14 @@
         // Toata linia (in afara de maner si sageti) bifeaza/debifeaza sursa
         row.querySelector('.order-name').addEventListener('click', () => checkbox.click());
         checkbox.addEventListener('change', () => {
-          const current = new Set(settings.selectedSources || discovered);
-          if (checkbox.checked) current.add(name); else current.delete(name);
-          settings.selectedSources = Array.from(current);
+          settings.uncheckedSources = settings.uncheckedSources.filter(n => n !== name);
+          if (!checkbox.checked) settings.uncheckedSources.push(name);
           saveSettings(settings);
           // Inainte: se resetau si categoriile selectate. Acum pastram selectia, scotem
           // doar sursa debifata din ingustarea activa.
           if (!checkbox.checked && activeSources.delete(name)) saveActiveFilters();
           refreshCount();
-          refreshFrontFilters();
+          refreshFilterUi();
           renderCategoryOrderList();
         });
       });
@@ -1950,11 +2270,11 @@
     });
 
     document.getElementById('selectAllBtn').onclick = () => {
-      settings.selectedSources = null;
+      settings.uncheckedSources = [];
       saveSettings(settings);
       renderSourceChecklist();
       renderCategoryOrderList();
-      refreshFrontFilters();
+      refreshFilterUi();
     };
   }
 
@@ -1974,17 +2294,23 @@
   }
   let currentView = 'list'; // 'list' | 'article' | 'settings' | 'favorites'
   let searchQuery = ''; // cautare dupa cuvinte din titlu
+  let searchWords = []; // aceleasi cuvinte, fara diacritice
 
   // ---- Citite si Favorite (localStorage - liste mici, doar metadate) ----
   const READ_KEY = 'stiriNestireRead';
-  const READ_CAP = 300; // pastram doar ultimele N, ca sa nu creasca la nesfarsit
+  const READ_CAP = 2000; // pastram doar ultimele N, ca sa nu creasca la nesfarsit
   const FAV_KEY = 'stiriNestireFavorites';
 
   function loadReadLinks() {
-    try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]')); } catch { return new Set(); }
+    try {
+      const saved = JSON.parse(lsGet(READ_KEY) || '[]');
+      return new Set(Array.isArray(saved) ? saved : []);
+    } catch { return new Set(); }
   }
   function saveReadLinks() {
-    try { localStorage.setItem(READ_KEY, JSON.stringify(Array.from(readLinks).slice(-READ_CAP))); } catch {}
+    // Unim cu ce s-a salvat intre timp din alta fereastra a aplicatiei
+    readLinks = new Set([...loadReadLinks(), ...readLinks]);
+    lsSet(READ_KEY, JSON.stringify(Array.from(readLinks).slice(-READ_CAP)));
   }
   let readLinks = loadReadLinks();
   function markAsRead(link) {
@@ -1994,22 +2320,96 @@
   }
 
   function loadFavorites() {
-    try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
+    try {
+      const saved = JSON.parse(lsGet(FAV_KEY) || '[]');
+      return Array.isArray(saved) ? saved.filter(f => f && f.title && isHttpLink(f.link)) : [];
+    } catch { return []; }
   }
   function saveFavorites() {
-    try { localStorage.setItem(FAV_KEY, JSON.stringify(favorites)); } catch {}
+    const ok = lsSet(FAV_KEY, JSON.stringify(favorites));
+    if (!ok) showStatus('Nu am putut salva favoritele: browserul nu mai are spațiu sau blochează salvarea.', 7000);
+    return ok;
   }
-  let favorites = loadFavorites(); // [{link,title,source,date,image}]
+  let favorites = loadFavorites(); // [{link,title,source,date,image,lang}]
   function isFavorite(link) { return favorites.some(f => f.link === link); }
   function toggleFavorite(item) {
+    if (lsGet(FAV_KEY) !== null) favorites = loadFavorites(); // alta fereastra poate sa fi schimbat lista
     const idx = favorites.findIndex(f => f.link === item.link);
-    if (idx >= 0) {
-      favorites.splice(idx, 1);
+    const adding = idx < 0;
+    if (adding) {
+      favorites.unshift({ link: item.link, title: item.title, source: item.source, date: item.date,
+        image: item.image || null, lang: langOf(item), ...(item.dateEstimated ? { dateEstimated: true } : {}) });
     } else {
-      favorites.unshift({ link: item.link, title: item.title, source: item.source, date: item.date, image: item.image || null });
+      favorites.splice(idx, 1);
     }
-    saveFavorites();
+    const saved = saveFavorites();
+    if (adding && !saved) favorites = favorites.filter(f => f.link !== item.link); // steluta nu minte
+    syncStars();
+    if (adding && saved) {
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch {}
+      keepFavoriteText(item).then(result => {
+        if (!isFavorite(item.link)) return;
+        if (result === 'offline') showStatus('Salvat la Favorite. Textul se descarcă singur când revine internetul.', 5000);
+        else if (result === 'none') showStatus('Salvat la Favorite, dar textul acestui articol nu e disponibil fără internet.', 5000);
+      });
+    }
   }
+  // Toate stelutele aceluiasi articol (lista, panoul din dreapta, bara) arata la fel
+  function syncStars() {
+    document.querySelectorAll('.fav-star, .fav-star-reading').forEach(star => {
+      const fav = isFavorite(star.dataset.link);
+      star.classList.toggle('active', fav);
+      star.textContent = fav ? '★' : '☆';
+      star.setAttribute('aria-pressed', String(fav));
+    });
+    syncBarFav();
+  }
+  // Steluta pastreaza si textul, pentru citit fara internet; nu expira cat timp e favorit.
+  // Intoarce 'ok' | 'offline' (de reincercat) | 'none' (site-ul nu ofera textul).
+  async function keepFavoriteText(item) {
+    const cached = await offlineGet(item.link);
+    if (cached && cached.text) return 'ok';
+    let data;
+    try { data = await fetchJson(articleUrl(item.link), ARTICLE_TIMEOUT_MS); } catch { return 'offline'; }
+    if (!data || !data.text) return data && data.reason === 'timeout' ? 'offline' : 'none';
+    return (await offlineSet(offlineEntry(item, data.text))) ? 'ok' : 'none';
+  }
+  // Favoritele ramase fara text (salvate fara internet sau in versiuni mai vechi): cateva la
+  // fiecare pornire, pe rand; cele fara text disponibil nu se mai cer dupa 3 incercari.
+  let favoriteSyncRunning = false;
+  async function syncFavoriteTexts() {
+    if (favoriteSyncRunning || navigator.onLine === false) return;
+    favoriteSyncRunning = true;
+    try {
+      const keys = new Set(await offlineGetAllKeys());
+      const missing = favorites.filter(f => !keys.has(f.link) && (f.textTries || 0) < 3).slice(0, 10);
+      const failed = [];
+      for (const f of missing) {
+        const result = await keepFavoriteText(f);
+        if (result === 'offline') break;
+        if (result === 'none') failed.push(f.link);
+      }
+      if (failed.length) {
+        favorites = loadFavorites().map(f => failed.includes(f.link) ? { ...f, textTries: (f.textTries || 0) + 1 } : f);
+        saveFavorites();
+      }
+    } finally {
+      favoriteSyncRunning = false;
+    }
+  }
+  // Aplicatia deschisa in doua ferestre: preluam ce s-a schimbat in cealalta
+  window.addEventListener('storage', e => {
+    if (e.key === FAV_KEY) {
+      favorites = loadFavorites();
+      syncStars();
+      if (currentView === 'favorites') renderFavoritesView({ keepScroll: true });
+    } else if (e.key === READ_KEY) {
+      readLinks = new Set([...loadReadLinks(), ...readLinks]);
+    } else if (e.key === SETTINGS_KEY && e.newValue) {
+      settings = loadSettings();
+      applyVisualSettings();
+    }
+  });
 
   // ---- Cache offline pentru text de articole (IndexedDB - poate creste mult mai mult) ----
   const OFFLINE_DB_NAME = 'stiriNestireOffline';
@@ -2052,6 +2452,7 @@
       });
     } catch { return null; }
   }
+  // Intoarce true doar daca textul chiar s-a salvat (spatiul poate fi plin).
   async function offlineSet(entry) {
     try {
       const db = await openOfflineDB();
@@ -2059,9 +2460,28 @@
         const tx = db.transaction(OFFLINE_STORE, 'readwrite');
         tx.objectStore(OFFLINE_STORE).put(entry);
         tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
+        tx.onerror = tx.onabort = () => reject(tx.error);
       });
-    } catch {}
+      return true;
+    } catch { return false; }
+  }
+  function offlineEntry(item, text) {
+    return { link: item.link, title: item.title, source: item.source, date: item.date, image: item.image || null,
+      lang: langOf(item), ...(item.dateEstimated ? { dateEstimated: true } : {}), text, cachedAt: Date.now() };
+  }
+  // Articolele salvate, fara cele de la Favorite (cele mai noi primele)
+  async function offlineList() {
+    try {
+      const db = await openOfflineDB();
+      const all = await new Promise((resolve, reject) => {
+        const req = db.transaction(OFFLINE_STORE, 'readonly').objectStore(OFFLINE_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      return all.filter(a => a.text && a.title && !isFavorite(a.link))
+        .sort((a, b) => effectiveTimestamp(b.date) - effectiveTimestamp(a.date))
+        .map(({ text, ...item }) => item);
+    } catch { return []; }
   }
   async function offlineGetAllKeys() {
     try {
@@ -2074,45 +2494,41 @@
     } catch { return []; }
   }
 
-  async function offlineClear() {
+  // Sterge textele salvate pentru care test(articol) e adevarat; cele de la Favorite raman mereu.
+  async function offlineDelete(test) {
     try {
+      const keep = new Set(loadFavorites().map(f => f.link));
       const db = await openOfflineDB();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(OFFLINE_STORE, 'readwrite');
-        tx.objectStore(OFFLINE_STORE).clear();
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-      });
-    } catch {}
-  }
-  // Articolele offline mai vechi de 14 zile se sterg singure la pornire,
-  // ca spatiul ocupat pe telefon sa nu creasca la nesfarsit.
-  const OFFLINE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
-  async function offlinePrune() {
-    try {
-      const db = await openOfflineDB();
-      const limit = Date.now() - OFFLINE_MAX_AGE_MS;
       await new Promise((resolve, reject) => {
         const tx = db.transaction(OFFLINE_STORE, 'readwrite');
         const req = tx.objectStore(OFFLINE_STORE).openCursor();
         req.onsuccess = () => {
           const cursor = req.result;
           if (!cursor) return;
-          if (!cursor.value.cachedAt || cursor.value.cachedAt < limit) cursor.delete();
+          if (!keep.has(cursor.value.link) && test(cursor.value)) cursor.delete();
           cursor.continue();
         };
         tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
+        tx.onerror = tx.onabort = () => reject(tx.error);
       });
     } catch {}
   }
+  function offlineClear() { return offlineDelete(() => true); }
+  // Articolele offline mai vechi de 14 zile se sterg singure la pornire,
+  // ca spatiul ocupat pe telefon sa nu creasca la nesfarsit.
+  const OFFLINE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+  function offlinePrune() {
+    const limit = Date.now() - OFFLINE_MAX_AGE_MS;
+    return offlineDelete(a => !a.cachedAt || a.cachedAt < limit);
+  }
   async function updateOfflineInfo() {
+    const keys = await offlineGetAllKeys();
     const el = document.getElementById('offlineInfo');
     if (!el) return;
-    const count = (await offlineGetAllKeys()).length;
-    el.textContent = count === 0
-      ? 'Niciun articol salvat. (Se șterg automat după 14 zile.)'
-      : `${count} ${count === 1 ? 'articol salvat' : 'articole salvate'}. Se șterg automat după 14 zile.`;
+    const favs = keys.filter(isFavorite).length;
+    const others = keys.length - favs;
+    el.textContent = (others === 0 ? 'Niciun articol salvat temporar.' : `${roCount(others, 'articol salvat', 'articole salvate')}; ${others === 1 ? 'se șterge singur' : 'se șterg singure'} după 14 zile.`)
+      + (favs ? ` În plus, ${roCount(favs, 'articol', 'articole')} de la Favorite, ${favs === 1 ? 'păstrat' : 'păstrate'} cât timp au steluță.` : '');
   }
 
   // Descarca, la cerere (buton), textul articolelor din sectiunea curent
@@ -2122,11 +2538,9 @@
   let offlineDownloadLabel = '';
   async function downloadOfflineArticles() {
     if (offlineDownloadRunning) return; // a doua atingere rapida nu mai porneste inca o descarcare
-    const statusEl = document.getElementById('offlineStatus');
     // Mesajul apare si pe butonul din panou (panoul se poate redesena intre timp)
     const setStatus = text => {
-      statusEl.textContent = text;
-      statusEl.classList.toggle('visible', Boolean(text));
+      showStatus(text, 0, { quiet: offlineDownloadRunning });
       offlineDownloadLabel = text ? `⬇ ${text}` : '';
       const b = document.getElementById('offlineDownloadBtn');
       if (b) {
@@ -2136,6 +2550,12 @@
     };
 
     offlineDownloadRunning = true;
+    if (navigator.onLine === false) {
+      offlineDownloadRunning = false;
+      setStatus('Fără conexiune la internet. Încearcă din nou când revine.');
+      setTimeout(() => setStatus(''), 5000);
+      return;
+    }
     const pool = poolItems();
     if (pool.length === 0) {
       offlineDownloadRunning = false;
@@ -2152,34 +2572,33 @@
       return;
     }
 
-    setStatus(`Se salvează ${toDownload.length} articole pentru citit fără internet…`);
+    setStatus(`Se salvează ${roCount(toDownload.length, 'articol', 'articole')} pentru citit fără internet…`);
 
     let done = 0;
     let saved = 0;
+    let noText = 0;  // site blocat, doar pentru abonati
+    let failed = 0;  // retea sau spatiu
     let idx = 0;
     async function worker() {
       while (idx < toDownload.length) {
         const item = toDownload[idx++];
         try {
-          const res = await fetch(`${WORKER_URL}?article=${encodeURIComponent(item.link)}`);
-          const data = await res.json();
-          // Articolele fara text (blocate de site, doar pentru abonati) nu se salveaza:
-          // altfel ar parea "descarcate" si n-ar mai fi reincercate.
-          if (res.ok && data && data.text) {
-            await offlineSet({ link: item.link, title: item.title, source: item.source, date: item.date, text: data.text, cachedAt: Date.now() });
-            saved++;
-          }
-        } catch {}
+          const data = await fetchJson(articleUrl(item.link), ARTICLE_TIMEOUT_MS);
+          // Articolele fara text nu se salveaza: altfel ar parea "descarcate" si n-ar mai fi reincercate.
+          if (!data || !data.text) noText++;
+          else if (await offlineSet(offlineEntry(item, data.text))) saved++;
+          else failed++;
+        } catch { failed++; }
         done++;
         setStatus(`Se salvează articolele… (${done}/${toDownload.length})`);
       }
     }
     await Promise.all([worker(), worker(), worker()]); // 3 cereri simultane
     offlineDownloadRunning = false;
-    const missed = toDownload.length - saved;
-    setStatus(`Gata — ${saved} ${saved === 1 ? 'articol salvat' : 'articole salvate'} pentru citit fără internet.`
-      + (missed ? ` ${missed} fără text disponibil (site blocat sau doar pentru abonați).` : ''));
-    setTimeout(() => setStatus(''), 3000);
+    setStatus(`Gata: ${saved ? `${roCount(saved, 'articol salvat', 'articole salvate')} pentru citit fără internet` : 'niciun articol salvat'}.`
+      + (noText ? ` ${noText} fără text disponibil (site blocat sau doar pentru abonați).` : '')
+      + (failed ? ` ${failed} nu s-au putut descărca (conexiune sau spațiu); apasă din nou mai târziu.` : ''));
+    setTimeout(() => setStatus(''), 7000);
   }
 
   const CATEGORY_LABELS = {
@@ -2197,40 +2616,27 @@
   // 'Vremea' nu e o categorie legata de o sursa anume - e un filtru dupa cuvinte
   // cheie in titlu, aplicat peste sursele de Actualitati generale (nu Sport,
   // Religie, Financiar, IT sau Cultura - acolo vremea n-are ce cauta).
-  // Ca sa evitam fals-pozitive (ex. "vreme" insemnand si "timp", "furtuna"
-  // folosit metaforic despre scandaluri), cerem fie un semnal PUTERNIC de unul
-  // singur (ANM, cod rosu/portocaliu/galben, "fenomene meteo", viscol, canicula),
-  // fie cel putin DOUA semnale slabe impreuna (ploi, temperaturi, frig, etc.).
+  // Ca sa evitam fals-pozitive (ex. "vreme" insemnand si "timp", "furtuna" folosit metaforic,
+  // "cod galben de gripă", Ploiești), cerem fie un semnal PUTERNIC de unul singur (ANM, cod
+  // galben, viscol, "ninge", "vremea de/în/la..."), fie cel putin DOUA semnale slabe diferite.
+  // Cuvintele se potrivesc de la inceputul lor ("ploi" prinde "ploile", dar nu "exploit").
   // Potrivirea ignora diacriticele: multe site-uri scriu inca "ş/ţ" cu sedila, altele
   // "ș/ț" cu virgula, altele deloc - toate devin aici aceleasi litere simple.
   function normalizeForMatch(str) {
     return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
-  function normalizedKeywords(list) {
-    return [...new Set(list.map(normalizeForMatch))];
-  }
-  const WEATHER_STRONG = normalizedKeywords([
-    'anm', 'cod rosu', 'cod portocaliu', 'cod galben',
-    'prognoza meteo', 'fenomene meteo', 'alerta meteo', 'avertizare meteo',
-    'viscol', 'canicul', 'ninsoare', 'ninsori', 'meteorolog',
-    'val de caldura', 'val de frig'
-  ]);
-  // Fiecare cuvant slab e distinct ("vremea" nu mai numara dublu, fiind inclus in "vreme").
-  const WEATHER_WEAK = normalizedKeywords([
-    'ploi', 'ploaie', 'vreme', 'temperatur', 'grade',
-    'racoare', 'frig', 'caldura', 'meteo',
-    'seceta', 'inundat', 'grindin', 'polei',
-    'zapada', 'inghet', 'prognoz', 'furtun', 'vijelie'
-  ]);
-  // Cuvintele foarte scurte (ex. "anm") se cauta doar ca vorba intreaga.
-  const shortKeywordRe = new Map();
-  function containsKeyword(text, keyword) {
-    if (keyword.length <= 3) {
-      let re = shortKeywordRe.get(keyword);
-      if (!re) { re = new RegExp(`\\b${keyword}\\b`); shortKeywordRe.set(keyword, re); }
-      return re.test(text);
-    }
-    return text.includes(keyword);
+  const WEATHER_STRONG = /\b(anm\b|cod(uri)? (rosu|rosii|portocaliu|galben)|(prognoz|fenomen|alert|avertizar|atentionar|buletin)\w* (de )?meteo|prognoza (vremii|de vreme)|meteorolog|viscol|canicul|ninsor|ninsoar|ninge\b|ningea\b|lapovit|grindin|(?<!vali )vijeli|polei|val(ul)? de (caldura|frig|ger|canicula)|vant (puternic|violent)|rafale de vant|ploi (torential|abundent)|ploa(ie|ia) torential|ceata densa|aer polar|starea vremii|cum (va fi|este|e) vremea|vremea (se (schimba|raceste|incalzeste|strica)|de (azi|astazi|maine|craciun|revelion|paste|weekend)|in weekend|in urmatoarele|pentru|azi|astazi|maine))/;
+  // "pe vremea lui...", "a venit vremea sa..." nu sunt despre meteo
+  const NOT_WEATHER = /\b(pe|din|in|era|venit|sosit|toata) vremea\b|\bvremea (lui|lor|cand|sa|alegeri\w*)\b/;
+  // Coduri de culoare si pentru altceva decat vremea
+  const OTHER_ALERT = /\b(grip\w*|rujeol\w*|epidemi\w*|virus\w*|spital\w*|upu|securitate|terorist\w*|rutier\w*|medicament\w*|salari\w*)\b/;
+  const WEATHER_WEAK = [/\bploi(?!est)/, /\bploai/, /\bvrem(e|ea|ii)\b/, /\btemperatur/, /\bgrade\b/, /\bracoare/, /\bfrig/, /\bcaldur/,
+    /\bmeteo/, /\bsecet/, /\binundat/, /\bzapa?d|\bzapez/, /\binghet(?!ar)/, /\bprognoz/, /\bfurtun/, /\bvant(ul|uri)?\b/, /\bger(ul)?\b/, /\bceat[ai]/];
+  function isWeatherTitle(title) {
+    const t = normalizeForMatch(title);
+    const weak = WEATHER_WEAK.filter(re => re.test(t)).length;
+    if (WEATHER_STRONG.test(t)) return !((OTHER_ALERT.test(t) || NOT_WEATHER.test(t)) && weak === 0);
+    return weak >= 2 && !NOT_WEATHER.test(t);
   }
   // Doar sursele romanesti de actualitate: vremea n-are ce cauta la Sport sau IT,
   // iar in titlurile straine abrevieri ca "ANM" ar da potriviri false.
@@ -2246,9 +2652,7 @@
     if (known !== undefined) return known;
     let result = false;
     if (isGeneralNewsSource(item.source)) {
-      const t = normalizeForMatch(item.title);
-      result = WEATHER_STRONG.some(k => containsKeyword(t, k))
-        || WEATHER_WEAK.filter(k => containsKeyword(t, k)).length >= 2;
+      result = isWeatherTitle(item.title);
     }
     weatherCache.set(item, result);
     return result;
@@ -2270,11 +2674,11 @@
   window.addEventListener('load', updateStickyOffsets); // fonturile Google incarcate cu putin timp in urma pot schimba usor inaltimile
 
   // ---- Utilitare culoare pe sursă ----
-  const TAG_PALETTE = ['#2C5F63', '#8B3E32', '#6B5B95', '#4C6E3C', '#8A6D1F', '#3D5A80'];
+  const TAG_COLORS = 6; // variabilele CSS --src-0 ... --src-5, cu nuante potrivite fiecarei teme
   function colorForSource(name) {
     let hash = 0;
     for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-    return TAG_PALETTE[hash % TAG_PALETTE.length];
+    return `var(--src-${hash % TAG_COLORS})`;
   }
 
   // O sursa poate raporta o data din viitor (eroare/programare editoriala, ex.
@@ -2297,7 +2701,7 @@
     const diffH = Math.round(diffMin / 60);
     if (diffH < 24) return `acum ${diffH} h`;
     const diffD = Math.round(diffH / 24);
-    return `acum ${diffD} zile`;
+    return diffD === 1 ? 'acum o zi' : `acum ${roCount(diffD, 'zi', 'zile')}`;
   }
 
   // Timpul folosit la SORTARE: o data din viitor (eroare de sursa) e adusa la "acum",
@@ -2335,8 +2739,15 @@
     return sourceMeta.map(s => s.name);
   }
   function effectiveSources() {
-    const discovered = discoveredSourceNames();
-    return settings.selectedSources ? settings.selectedSources.filter(s => discovered.includes(s)) : discovered;
+    return discoveredSourceNames().filter(n => !settings.uncheckedSources.includes(n));
+  }
+  // Formatul vechi retinea sursele BIFATE, deci orice sursa adaugata ulterior ramanea ascunsa.
+  // Transformarea foloseste lista de surse pe care utilizatorul o vazuse deja.
+  function migrateSelectedSources(knownSources) {
+    if (!settings.selectedSources || !knownSources.length) return;
+    settings.uncheckedSources = knownSources.map(s => s.name).filter(n => !settings.selectedSources.includes(n));
+    settings.selectedSources = null;
+    saveSettings(settings);
   }
   // Sursele (cu metadate), bifate in setari, care apartin unei anumite categorii.
   // 'International' = orice sursa cu country !== 'RO', DAR nu si cele deja
@@ -2373,7 +2784,8 @@
     const names = new Set(allSources ? discoveredSourceNames() : effectiveSources());
     let items = allItems.filter(i => names.has(i.source));
 
-    if (activeCategories.size > 0) {
+    const everywhere = searchAll && Boolean(searchQuery); // "Caută în toate": fara categorii si fara restrangerea la surse
+    if (activeCategories.size > 0 && !everywhere) {
       const structuralCats = Array.from(activeCategories).filter(c => c !== 'Vremea');
       const wantsWeather = activeCategories.has('Vremea');
 
@@ -2394,7 +2806,7 @@
       });
     }
 
-    if (activeSources.size > 0 && !allSources) {
+    if (activeSources.size > 0 && !allSources && !everywhere) {
       // Aplicam doar sursele din activeSources care apartin categoriilor curent
       // active (sau, daca nu e nicio categorie activa, orice sursa efectiva).
       // Restul raman memorate in activeSources, fara efect acum, dar gata sa
@@ -2408,7 +2820,7 @@
       }
     }
     if (searchQuery && !skipSearch) {
-      items = items.filter(i => i.title.toLowerCase().includes(searchQuery));
+      items = items.filter(matchesSearch);
     }
     if (settings.hideRead && !skipRead) {
       items = items.filter(i => !readLinks.has(i.link) || i.link === keepLink);
@@ -2425,6 +2837,26 @@
   // Cand ezita, algoritmul prefera sa lase articolele separate.
   const DEDUPE_WINDOW_MS = 36 * 60 * 60 * 1000;
   const DEDUPE_MIN_SCORE = 0.42;
+  const DEDUPE_STRICT_SCORE = 0.6; // cand titlurile au in comun aproape doar cuvinte generale sau cifrele difera
+  // Cuvinte pe care le au in comun multe stiri diferite (sarbatori, tari, alerte, accidente,
+  // rubrici zilnice): singure nu dovedesc ca e aceeasi intamplare. Ca la titluri: primele 5 litere.
+  const DEDUPE_GENERIC = new Set(`
+    craci ajun sarba chris noel weihn roman ucrai ukrai rusia russi razbo guerr trump europ presi elect alege timp viito
+    cod rosu galbe porto judet meteo ploi vant accid grav morti ranit horos curs bnr euro progr progn direct live essen reads
+  `.trim().split(/\s+/));
+  const isGenericToken = t => DEDUPE_GENERIC.has(t) || /^\d+$/.test(t);
+  // Drumuri (A2, DN1) si date (24 decembrie): daca ambele titluri le au, dar difera, sunt stiri diferite
+  const MONTHS_RE = '(?:ian|feb|mar|apr|mai|iun|iul|aug|sep|oct|noi|nov|dec)[a-z]*';
+  function dedupeMarks(title) {
+    const t = normalizeForMatch(title);
+    return {
+      roads: new Set(t.match(/\b(?:a|dn|e|dj)\d{1,3}\b/g) || []),
+      days: new Set((t.match(new RegExp(`\\b\\d{1,2} ${MONTHS_RE}\\b`, 'g')) || []).map(x => x.slice(0, 6))),
+      alert: /\bcod(ul)? (galben|portocaliu|rosu)\b/.test(t)
+        ? new Set(t.match(/\b(?:ploi|vant|cea[tț]|canicul|viscol|ninsor|furtun|polei|ger)/g) || []) : new Set()
+    };
+  }
+  function disjoint(a, b) { return a.size > 0 && b.size > 0 && ![...a].some(x => b.has(x)); }
   const DEDUPE_STOPWORDS = new Set(`
     a ai al ale alt alta altele am ar are as asa asta astazi au avea azi ca cand care cat ce cea cei cel cele celor cine cu cum da daca dar de deci decat despre din dintr dintre doar dupa e ea ei el ele era este eu fara fi fie fiind fost iar ii il in inca insa intr intre isi la le li lor lui mai mare mi mult multe ne nici noi nou noua nu o ori pe pentru prin sa sau se si sunt sus ta tot toti toate tu un una unei unor unui va vor zi zile ani an acum acesta aceasta acest aceste acestei acestui acestor iata vezi video foto live update breaking ultima ora oficial afla lucru
     the of and for with from that this have has are was were will into after over about than what when who why how its his her their they them you your our not but new says said say amid more most also just been being onto upon off out up down very
@@ -2450,6 +2882,7 @@
     const lang = items.map(i => langBySource.get(i.source) || 'ro');
     const time = items.map(i => effectiveTimestamp(i.date));
     const toks = items.map(i => dedupeTokens(i.title));
+    const marks = items.map(i => dedupeMarks(i.title));
     const df = new Map();
     toks.forEach(set => set.forEach(t => df.set(t, (df.get(t) || 0) + 1)));
     const N = Math.max(items.length, 1);
@@ -2457,9 +2890,13 @@
     const weight = toks.map(set => { let w = 0; set.forEach(t => { w += idf(t); }); return w; });
     const score = (a, b) => {
       const [small, big] = toks[a].size <= toks[b].size ? [toks[a], toks[b]] : [toks[b], toks[a]];
-      let shared = 0, w = 0;
-      small.forEach(t => { if (big.has(t)) { shared++; w += idf(t); } });
-      return shared < 2 ? 0 : w / Math.min(weight[a], weight[b]);
+      let shared = 0, specific = 0, w = 0;
+      small.forEach(t => { if (big.has(t)) { shared++; w += idf(t); if (!isGenericToken(t)) specific++; } });
+      if (shared < 2 || specific < 1) return 0;
+      const ma = marks[a], mb = marks[b];
+      if (disjoint(ma.roads, mb.roads) || disjoint(ma.days, mb.days) || disjoint(ma.alert, mb.alert)) return 0;
+      const s = w / Math.min(weight[a], weight[b]);
+      return specific < 2 && s < DEDUPE_STRICT_SCORE ? 0 : s;
     };
     const order = items.map((_, i) => i).sort((x, y) => time[y] - time[x]);
     const clusters = [];
@@ -2506,7 +2943,7 @@
     const rank = name => { const r = orderedNames.indexOf(name); return r === -1 ? Infinity : r; };
     dupesByLink = new Map();
     const reps = [];
-    const matches = i => !searchQuery || i.title.toLowerCase().includes(searchQuery);
+    const matches = i => !searchQuery || matchesSearch(i);
     dedupeCache.groups.forEach(idxs => {
       const all = idxs.map(i => wide[i]);
       // Cu o cautare activa: grupul apare daca macar un titlu se potriveste, iar
@@ -2580,11 +3017,8 @@
     return groups;
   }
 
-  // ---- Panoul de filtre: categorii + surse, deschis din bara de jos sau de sus ----
-  // Exista UN SINGUR panou (#filterSheet), pozitionat fie jos, fie sus: doua panouri
-  // deschise deodata sunt imposibile prin constructie. Cu panoul deschis, oricare dintre
-  // butoanele de filtre il inchide.
-  let filterSheetSide = null; // null = inchis | 'top' | 'bottom'
+  // ---- Panoul de filtre: categorii + surse, deschis din bara de jos ----
+  let filterSheetSide = null; // null = inchis | 'bottom'
   const filterSheetEl = document.getElementById('filterSheet');
 
   function scopeSources() {
@@ -2610,16 +3044,20 @@
 
   // Eticheta butoanelor din bare: categoria aleasa + eventual sursele restranse
   function updateFilterButtons() {
-    const cats = visibleCategories().filter(c => activeCategories.has(c)).map(c => CATEGORY_LABELS[c] || c);
+    // si categoriile cu toate sursele debifate isi pastreaza numele (inainte scria "Toate")
+    const order = [...visibleCategories(), ...CATEGORY_ORDER.filter(c => !visibleCategories().includes(c))];
+    const cats = order.filter(c => activeCategories.has(c)).map(c => CATEGORY_LABELS[c] || c);
     let label = cats.length === 0 ? 'Toate' : cats.length === 1 ? cats[0] : `${cats[0]} +${cats.length - 1}`;
     const selected = scopeSources().filter(s => activeSources.has(s.name));
     if (selected.length === 1) label += ` · ${selected[0].name}`;
     else if (selected.length > 1) label += ` · ${selected.length} surse`;
-    if (settings.dedupe) label += ' · fără dubluri';
+    const scope = label;
+    if (settings.dedupe) label += ' · fără repetări';
     [['filterBtnBottom', 'bottom']].forEach(([id, side]) => {
       const btn = document.getElementById(id);
       if (!btn) return;
       btn.querySelector('.fb-label').textContent = label;
+      btn.querySelector('.fb-label').dataset.scope = scope; // pentru „… rezultate în Actualități”
       btn.setAttribute('aria-expanded', String(filterSheetSide === side));
     });
   }
@@ -2633,13 +3071,14 @@
   function renderFilterContent(el) {
     const inSheet = el === filterSheetEl;
     const keepScroll = el.scrollTop;
+    const keyOf = b => b.getAttribute('aria-labelledby') || b.textContent.replace(/^✓ /, '');
+    const focusKey = el.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON' ? keyOf(document.activeElement) : '';
     el.innerHTML = '';
-    // Liniuta de prindere: arata ca panoul se inchide glisandu-l (jos pentru cel de jos,
-    // sus pentru cel de sus). Fara buton "Gata": glisare sau atingere in afara panoului.
+    // Liniuta de prindere: arata ca panoul se inchide glisandu-l in jos. Fara buton "Gata": glisare sau atingere in afara panoului.
     const grabber = document.createElement('div');
     grabber.className = 'sheet-grabber';
     grabber.setAttribute('aria-hidden', 'true');
-    if (inSheet && filterSheetSide !== 'top') el.appendChild(grabber);
+    if (inSheet) el.appendChild(grabber);
 
     // Categorii: atingerea schimba categoria si inchide panoul (o singura atingere).
     // Cu "Mai multe deodată" pornit, categoriile se adauga/scot si panoul ramane deschis.
@@ -2652,6 +3091,7 @@
     catChips.className = 'panel-chips';
     const applyCategories = (next, close) => {
       activeCategories = next;
+      searchAll = false;
       saveActiveFilters();
       refreshFilterUi();
       renderList();
@@ -2795,8 +3235,12 @@
     offlineBtn.addEventListener('click', downloadOfflineArticles);
     el.appendChild(offlineBtn);
 
-    if (inSheet && filterSheetSide === 'top') el.appendChild(grabber);
     el.scrollTop = keepScroll;
+    // Dupa redesenare, focusul revine pe acelasi buton (altfel tastatura o lua de la inceput)
+    if (focusKey) {
+      const same = [...el.querySelectorAll('button')].find(b => keyOf(b) === focusKey);
+      if (same) same.focus({ preventScroll: true });
+    }
   }
 
   let sheetOpener = null;
@@ -2810,46 +3254,45 @@
     // Focusul intra in panou (util la tastatura si cititoare de ecran; pe telefon nu se vede nimic).
     const first = filterSheetEl.querySelector('button[aria-pressed="true"]') || filterSheetEl.querySelector('button');
     if (first) first.focus({ preventScroll: true });
+    pushOverlay('filter');
   }
-  function closeFilterSheet() {
+  function closeFilterSheet({ fromHistory = false } = {}) {
     if (!filterSheetSide) return;
     const focusWasInside = filterSheetEl.contains(document.activeElement) || document.activeElement === document.body;
     filterSheetSide = null;
     filterSheetEl.hidden = true;
     updateFilterButtons();
     if (focusWasInside && sheetOpener && sheetOpener.isConnected && sheetOpener.focus) sheetOpener.focus({ preventScroll: true });
+    if (!fromHistory) dropOverlay('filter');
   }
   // Cu panoul deschis, oricare buton il inchide (nu il muta): nu pot exista doua deodata.
   function toggleFilterSheet(side) {
     if (filterSheetSide) closeFilterSheet(); else openFilterSheet(side);
   }
-  // Glisare: panoul de jos se inchide tras in jos, cel de sus tras in sus. Daca in panou
-  // mai e continut de derulat in acea directie, se deruleaza intai continutul.
+  // Glisare: panoul se inchide tras in jos. Daca in panou mai e continut de derulat in acea
+  // directie, se deruleaza intai continutul.
   let sheetDrag = null;
   filterSheetEl.addEventListener('touchstart', e => {
     if (!filterSheetSide || e.touches.length !== 1) return;
-    sheetDrag = { y0: e.touches[0].clientY, dy: 0, active: false, side: filterSheetSide };
+    sheetDrag = { y0: e.touches[0].clientY, dy: 0, active: false };
   }, { passive: true });
   filterSheetEl.addEventListener('touchmove', e => {
     if (!sheetDrag) return;
     const dy = e.touches[0].clientY - sheetDrag.y0;
     const el = filterSheetEl;
-    const atTop = el.scrollTop <= 0;
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
-    const towardsClose = sheetDrag.side === 'bottom' ? (dy > 0 && atTop) : (dy < 0 && atBottom);
+    const towardsClose = dy > 0 && el.scrollTop <= 0;
     if (!sheetDrag.active && !towardsClose) return; // derulare normala in interiorul panoului
     sheetDrag.active = true;
     sheetDrag.dy = dy;
     e.preventDefault();
-    const offset = sheetDrag.side === 'bottom' ? Math.max(0, dy) : Math.min(0, dy);
-    el.style.transform = `translate(-50%, ${offset}px)`;
+    el.style.transform = `translate(-50%, ${Math.max(0, dy)}px)`;
   }, { passive: false });
   const endSheetDrag = () => {
     if (!sheetDrag) return;
-    const { active, dy, side } = sheetDrag;
+    const { active, dy } = sheetDrag;
     sheetDrag = null;
     filterSheetEl.style.transform = '';
-    if (active && Math.abs(dy) > 60 && (side === 'bottom' ? dy > 0 : dy < 0)) closeFilterSheet();
+    if (active && dy > 60) closeFilterSheet();
   };
   filterSheetEl.addEventListener('touchend', endSheetDrag);
   filterSheetEl.addEventListener('touchcancel', endSheetDrag);
@@ -2873,22 +3316,21 @@
     return currentView === 'article' ? currentArticleItem : null;
   }
   function stepArticle(dir) {
-    const list = poolItems();
-    if (!list.length) return;
     const cur = currentReadingItem();
-    let idx = cur ? list.findIndex(i => i.link === cur.link
-      || (dupesByLink.get(i.link) || []).some(d => d.link === cur.link)) : -1;
+    const from = cur ? (isWide ? readerFrom : articleFrom) : (currentView === 'favorites' ? 'favorites' : 'list');
+    const list = sequenceFrom(from, cur && cur.link);
+    if (!list.length) return;
+    const idx = cur ? list.findIndex(i => i.link === cur.link
+      || (from === 'list' && (dupesByLink.get(i.link) || []).some(d => d.link === cur.link))) : -1;
     const next = idx === -1 ? (dir > 0 ? list[0] : null) : list[idx + dir];
-    if (!next) return;
-    if (isWide || currentView === 'list') navigateToArticle(next);
-    else navigateToArticle(next, history.state && history.state.from);
+    if (next) navigateToArticle(next, from);
   }
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       const pop = document.getElementById('aaPopover');
       if (filterSheetSide) { closeFilterSheet(); return; }
       if (pop && !pop.hidden) { closeAaPopover(); return; }
-      if (document.activeElement && document.activeElement.id === 'searchInput') { document.activeElement.blur(); return; }
+      if (isOverlayOpen('search') && currentView === 'list') { closeSearch(); return; }
       if (isWide && readerItem) { closeReaderPane(); return; }
       if (currentView !== 'list') goBackInApp();
       return;
@@ -2900,7 +3342,7 @@
       e.preventDefault();
       const bar = document.getElementById('searchBar');
       if (currentView !== 'list' || !bar.classList.contains('visible')) document.getElementById('searchBtn').click();
-      else document.getElementById('searchInput').focus();
+      else { window.scrollTo(0, 0); document.getElementById('searchInput').focus(); }
     } else if (e.key === 'j') {
       stepArticle(1);
     } else if (e.key === 'k') {
@@ -2920,12 +3362,11 @@
     return (item.dateEstimated ? '≈ ' : '') + formatRelativeTime(item.date);
   }
 
-  function buildListItem(item) {
+  function buildListItem(item, { from = 'list' } = {}) {
     const li = document.createElement('li');
     li.className = 'item' + (isWide && readerItem && readerItem.link === item.link ? ' is-open' : '');
     li.dataset.link = item.link;
     const itemLang = langOf(item);
-    if (itemLang !== 'ro') li.lang = itemLang;
 
     const btn = document.createElement('button');
     btn.className = 'item-btn';
@@ -2944,9 +3385,10 @@
     const textWrap = document.createElement('div');
     textWrap.className = 'item-text';
 
-    const title = document.createElement('p');
+    const title = document.createElement('span');
     title.className = 'item-title' + ((settings.dedupe ? storyIsRead(item) : readLinks.has(item.link)) ? ' is-read' : '');
     title.textContent = item.title;
+    if (itemLang !== 'ro') title.lang = itemLang; // doar titlul e in alta limba, nu si „acum 5 min”
 
     const meta = document.createElement('div');
     meta.className = 'item-meta';
@@ -2958,24 +3400,26 @@
     textWrap.appendChild(title);
     textWrap.appendChild(meta);
     btn.appendChild(textWrap);
-    btn.addEventListener('click', () => navigateToArticle(item));
+    btn.addEventListener('click', () => navigateToArticle(item, from));
 
     const star = document.createElement('button');
+    star.dataset.link = item.link;
     star.className = 'fav-star' + (isFavorite(item.link) ? ' active' : '');
-    star.setAttribute('aria-label', 'Favorit');
+    star.setAttribute('aria-label', `Favorit: ${item.title}`);
     star.setAttribute('aria-pressed', String(isFavorite(item.link)));
     star.textContent = isFavorite(item.link) ? '★' : '☆';
     star.addEventListener('click', () => {
       toggleFavorite(item);
-      star.classList.toggle('active');
-      star.textContent = isFavorite(item.link) ? '★' : '☆';
-      star.setAttribute('aria-pressed', String(isFavorite(item.link)));
+      if (currentView === 'favorites') renderFavoritesView({ keepScroll: true });
     });
 
-    li.appendChild(btn);
+    const heading = document.createElement('h2');
+    heading.className = 'item-heading';
+    heading.appendChild(btn);
+    li.appendChild(heading);
     li.appendChild(star);
 
-    const dupes = settings.dedupe ? (dupesByLink.get(item.link) || []) : [];
+    const dupes = settings.dedupe && from === 'list' ? (dupesByLink.get(item.link) || []) : [];
     if (dupes.length) {
       const names = [...new Set(dupes.map(d => d.source).filter(n => n !== item.source))];
       const shown = names.slice(0, 2).join(', ');
@@ -2986,7 +3430,7 @@
       toggle.setAttribute('aria-expanded', 'false');
       toggle.innerHTML = `<span class="dupe-arrow">›</span> ${names.length
         ? `Și la: ${escapeHtml(shown)}${more}`
-        : `Încă ${dupes.length} ${dupes.length === 1 ? 'articol' : 'articole'} din aceeași sursă`}`;
+        : `Încă ${roCount(dupes.length, 'articol', 'articole')} din aceeași sursă`}`;
       let listEl = null;
       toggle.addEventListener('click', () => {
         if (listEl) { listEl.remove(); listEl = null; toggle.setAttribute('aria-expanded', 'false'); return; }
@@ -2996,7 +3440,7 @@
           const dli = document.createElement('li');
           const b = document.createElement('button');
           b.type = 'button';
-          b.innerHTML = `<span class="${readLinks.has(d.link) ? 'is-read' : ''}">${escapeHtml(d.title)}</span>
+          b.innerHTML = `<span class="${readLinks.has(d.link) ? 'is-read' : ''}" lang="${langOf(d)}">${escapeHtml(d.title)}</span>
             <span class="dupe-meta"><span class="source-tag" style="color:${colorForSource(d.source)}">${escapeHtml(d.source)}</span>${isFutureDate(d.date) ? '' : ` · ${escapeHtml(relTimeText(d))}`}</span>`;
           b.addEventListener('click', () => navigateToArticle(d));
           dli.appendChild(b);
@@ -3019,26 +3463,88 @@
   // Pozitia din lista, retinuta cand pleci spre un articol, Setari sau Favorite,
   // ca "inapoi" sa te readuca exact unde erai (inainte: lista sarea la inceput).
   let listReturnState = null;
-  function rememberListPosition() {
-    if (currentView === 'list') {
-      listReturnState = { y: window.scrollY, count: mainEl.querySelectorAll('li.item').length };
+  function rememberListPosition(openedLink) {
+    if (currentView !== 'list') return;
+    const items = [...mainEl.querySelectorAll('li.item')];
+    // Retinem articolele de pe ecran, nu doar pixelii: daca intre timp apar stiri noi deasupra,
+    // te intorci tot la ele. (Mai multe, in caz ca primul dispare din lista dupa citire.)
+    const first = items.findIndex(li => li.getBoundingClientRect().bottom > 0);
+    const anchors = first < 0 ? [] : items.slice(first, first + 8)
+      .map(li => ({ link: li.dataset.link, top: li.getBoundingClientRect().top }));
+    // intai articolul deschis: la el te astepti sa revii
+    anchors.sort((a, b) => (b.link === openedLink) - (a.link === openedLink));
+    listReturnState = { y: window.scrollY, count: items.length, anchors };
+  }
+  function restoreListPosition({ y, anchors = [] }) {
+    if (y >= 10) {
+      const byLink = new Map([...mainEl.querySelectorAll('li.item')].map(li => [li.dataset.link, li]));
+      const anchor = anchors.find(a => byLink.has(a.link));
+      if (anchor) {
+        window.scrollTo(0, window.scrollY + byLink.get(anchor.link).getBoundingClientRect().top - anchor.top);
+        return;
+      }
     }
+    window.scrollTo(0, y);
+  }
+
+  // De ce e goala lista si ce poti face
+  function fillEmptyState(state) {
+    const addButton = (text, onClick) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'retry-btn';
+      b.textContent = text;
+      b.addEventListener('click', onClick);
+      state.appendChild(document.createElement('br'));
+      state.appendChild(b);
+    };
+    if (allItems.length === 0) {
+      if (feedLoading) { state.textContent = 'Se încarcă titlurile…'; return; }
+      state.innerHTML = `<strong>Nu am putut încărca știrile</strong>${escapeHtml(feedFailed || 'Serverul de știri nu răspunde momentan')}. Încearcă din nou peste câteva momente.`;
+      addButton('Încearcă din nou', () => loadFeed());
+      return;
+    }
+    if (searchQuery) {
+      state.textContent = `Niciun titlu cu „${searchQuery}”${searchAll || activeCategories.size === 0 ? '' : ` în ${searchScopeLabel()}`}.`;
+      const all = searchAll ? 0 : countEverywhere();
+      if (all > 0) { state.appendChild(document.createElement('br')); const b = searchAllButton(all); b.className = 'retry-btn'; state.appendChild(b); }
+      return;
+    }
+    const visible = visibleCategories();
+    if (activeCategories.size > 0 && ![...activeCategories].some(c => visible.includes(c))) {
+      state.textContent = 'Toate sursele din această categorie sunt debifate în Setări.';
+      addButton('Deschide Setările', navigateToSettings);
+      return;
+    }
+    if (activeCategories.size === 1 && activeCategories.has('Vremea')) {
+      state.textContent = 'Nicio știre despre vreme în acest moment. Secțiunea se completează singură când sursele publică prognoze sau avertizări meteo.';
+      return;
+    }
+    state.textContent = settings.hideRead ? 'Ai citit tot ce era aici. Știrile noi apar singure.' : 'Nicio știre de afișat momentan.';
   }
 
   function renderList(options = {}) {
     // Daca lista apare din alta pagina (ex. un tab apasat din Setari, Ajutor sau Favorite),
-    // inlocuim intrarea curenta din istoric cu lista. Altfel, "inapoi" dintr-un articol
-    // deschis ulterior ar fi dus la pagina de dinainte, nu la titluri.
-    if (history.state && history.state.view && history.state.view !== 'list') {
-      history.replaceState({ view: 'list' }, '');
+    // revenim si in istoric la intrarea listei. Altfel, "inapoi" dintr-un articol deschis
+    // ulterior ar fi dus la pagina de dinainte, nu la titluri.
+    if (!options.fromHistory) {
+      whenHistoryReady(() => {
+        const s = history.state;
+        if (!s || !s.view || s.view === 'list') return;
+        const steps = (s.lvl || 0) + overlays(s).length;
+        if (steps > 0) silentBack(steps); else history.replaceState({ view: 'list' }, '');
+      });
     }
     currentView = 'list';
+    setPageTitle(isWide && readerItem ? readerItem.title : '');
+    renderedLinks = new Set(allItems.map(i => i.link));
     const filtered = poolItems();
     const heading = document.getElementById('listHeading');
     if (heading) {
       const label = document.querySelector('#filterBtnBottom .fb-label');
-      heading.textContent = `${label && label.textContent ? label.textContent : 'Știri'} · ${filtered.length} ${filtered.length === 1 ? 'știre' : 'știri'}`;
+      heading.textContent = `${label && label.textContent ? label.textContent : 'Știri'} · ${roCount(filtered.length, 'știre', 'știri')}`;
     }
+    renderSearchInfo(filtered.length);
 
     if (listObserver) { listObserver.disconnect(); listObserver = null; }
     mainEl.innerHTML = '';
@@ -3046,12 +3552,7 @@
     if (filtered.length === 0) {
       const state = document.createElement('div');
       state.className = 'state';
-      const onlyWeather = activeCategories.size === 1 && activeCategories.has('Vremea');
-      state.textContent = onlyWeather
-        ? 'Nicio știre despre vreme în acest moment. Secțiunea se completează singură când sursele publică prognoze sau avertizări meteo.'
-        : settings.hideRead
-          ? 'Nicio știre necitită de afișat momentan.'
-          : 'Nicio știre de afișat momentan.';
+      fillEmptyState(state);
       mainEl.appendChild(state);
       updateNavButtons();
       if (!options.keepScroll) window.scrollTo(0, 0);
@@ -3081,7 +3582,9 @@
     renderMore();
     // La revenire, desenam cel putin cate articole erau vizibile inainte, ca pozitia sa existe.
     if (options.restore) {
-      while (rendered < options.restore.count && rendered < filtered.length) renderMore();
+      const wanted = new Set((options.restore.anchors || []).map(a => a.link));
+      const drawn = () => filtered.slice(0, rendered).some(i => wanted.has(i.link));
+      while (rendered < filtered.length && (rendered < options.restore.count || (wanted.size && !drawn()))) renderMore();
     }
 
     if (rendered < filtered.length) {
@@ -3096,7 +3599,7 @@
     }
 
     updateNavButtons();
-    if (options.restore) window.scrollTo(0, options.restore.y);
+    if (options.restore) restoreListPosition(options.restore);
     else if (!options.keepScroll) window.scrollTo(0, 0);
     if (!options.restore && !options.keepScroll) listReturnState = null;
   }
@@ -3106,22 +3609,21 @@
     document.querySelectorAll('.rel-time').forEach(el => {
       el.textContent = (el.dataset.est === '1' ? '≈ ' : '') + formatRelativeTime(el.dataset.date);
     });
+    updateBaseStatus();
   }, 60000);
 
   // ---- Vizualizare articol ----
   function navigateToArticle(item, fromOverride) {
-    if (isWide && currentView !== 'article') {
-      openInReader(item, fromOverride || (currentView === 'favorites' ? 'favorites' : 'list'));
-      return;
-    }
-    rememberListPosition();
     const from = fromOverride || (currentView === 'favorites' ? 'favorites' : 'list');
-    // Cate articole ai deschis la rand (prin "Articolul urmator"): butonul "Inapoi la
-    // titluri" sare peste toate deodata, direct la lista (sau la Favorite).
-    const depth = (currentView === 'article' && history.state && history.state.view === 'article')
-      ? (history.state.depth || 1) + 1 : 1;
-    history.pushState({ view: 'article', item, from, depth }, '');
+    if (isWide) { openInReader(item, from); return; }
+    rememberListPosition(item.link);
+    pushView({ view: 'article', item, from });
     renderArticleView(item, from);
+  }
+  // Lista din care s-a deschis articolul: titlurile, Favoritele sau articolele salvate
+  let savedItems = [];
+  function sequenceFrom(from, keepLink) {
+    return from === 'favorites' ? favorites : from === 'saved' ? savedItems : poolItems({ keepLink });
   }
 
   // ---- Pagina articolului, in limba sursei ----
@@ -3140,8 +3642,10 @@
         empty: 'Textul nu a putut fi extras: articolul poate fi rezervat abonaților sau pagina are o structură neobișnuită.',
         timeout: 'Site-ul publicației nu a răspuns la timp. Încearcă din nou peste puțin timp.',
         offline: 'Nu există conexiune la internet, iar articolul nu a fost salvat pentru citit fără internet.',
-        error: 'A apărut o eroare la încărcarea articolului.'
-      }
+        error: 'A apărut o eroare la încărcarea articolului.',
+        gone: 'Articolul nu mai există la adresa lui: publicația l-a șters sau l-a mutat.'
+      },
+      retry: 'Încearcă din nou'
     },
     fr: {
       close: 'Fermer', back: 'Retour aux titres', readTime: 'min de lecture', next: 'Article suivant', backFav: 'Retour aux favoris', share: 'Partager', shareLabel: 'Partager l’article', copied: 'Lien copié ✓', fav: 'Favori',
@@ -3154,8 +3658,10 @@
         empty: 'Le texte n’a pas pu être extrait : l’article est peut-être réservé aux abonnés ou la page a une structure inhabituelle.',
         timeout: 'Le site du média n’a pas répondu à temps. Réessayez dans un instant.',
         offline: 'Pas de connexion internet, et l’article n’a pas été enregistré hors ligne.',
-        error: 'Une erreur est survenue lors du chargement de l’article.'
-      }
+        error: 'Une erreur est survenue lors du chargement de l’article.',
+        gone: 'L’article n’existe plus à cette adresse : le média l’a supprimé ou déplacé.'
+      },
+      retry: 'Réessayer'
     },
     en: {
       close: 'Close', back: 'Back to headlines', readTime: 'min read', next: 'Next article', backFav: 'Back to favourites', share: 'Share', shareLabel: 'Share the article', copied: 'Link copied ✓', fav: 'Favourite',
@@ -3168,8 +3674,10 @@
         empty: 'The text couldn’t be extracted: the article may be for subscribers only, or the page has an unusual layout.',
         timeout: 'The publication’s website didn’t respond in time. Try again shortly.',
         offline: 'No internet connection, and the article wasn’t saved for offline reading.',
-        error: 'Something went wrong while loading the article.'
-      }
+        error: 'Something went wrong while loading the article.',
+        gone: 'The article is no longer at this address: the publication removed or moved it.'
+      },
+      retry: 'Try again'
     },
     de: {
       close: 'Schließen', back: 'Zurück zu den Schlagzeilen', readTime: 'Min. Lesezeit', next: 'Nächster Artikel', backFav: 'Zurück zu den Favoriten', share: 'Teilen', shareLabel: 'Artikel teilen', copied: 'Link kopiert ✓', fav: 'Favorit',
@@ -3182,8 +3690,10 @@
         empty: 'Der Text konnte nicht ausgelesen werden: Der Artikel ist womöglich nur für Abonnenten, oder die Seite ist ungewöhnlich aufgebaut.',
         timeout: 'Die Website des Mediums hat nicht rechtzeitig geantwortet. Bitte gleich noch einmal versuchen.',
         offline: 'Keine Internetverbindung, und der Artikel wurde nicht offline gespeichert.',
-        error: 'Beim Laden des Artikels ist ein Fehler aufgetreten.'
-      }
+        error: 'Beim Laden des Artikels ist ein Fehler aufgetreten.',
+        gone: 'Der Artikel ist unter dieser Adresse nicht mehr vorhanden: Er wurde gelöscht oder verschoben.'
+      },
+      retry: 'Erneut versuchen'
     }
   };
   const INCOMPLETE_TEXT_CHARS = 600;
@@ -3207,7 +3717,8 @@
   const RO_VOWELS = new Set('aăâeiîouyAĂÂEIÎOUY'.split('')); // y: in nume straine (Hyun-dai)
   const RO_SYLLABIC_FINAL = new Set('aăâeo'.split(''));
   const RO_OBSTRUENTS = new Set('bcdfghptv'.split(''));
-  const RO_KEEP_TWO = ['lpt', 'mpt', 'mpț', 'mpţ', 'nct', 'ncț', 'ncţ', 'ncș', 'ncş', 'ndv', 'rct', 'rtf', 'stm'];
+  const RO_KEEP_TWO = ['lpt', 'mpt', 'mpț', 'mpţ', 'nct', 'ncț', 'ncţ', 'ncș', 'ncş', 'ndv', 'rct', 'rtf', 'stm',
+    'stf', 'ltf', 'ltc']; // ast-fel, alt-fel, alt-ce-va
   const RO_ALWAYS_HIATUS = ['aa', 'ae', 'ao', 'ee', 'oe', 'oo', 'uu'];
   function hyphenateRoWord(word) {
     if (word === word.toUpperCase()) return word;
@@ -3250,9 +3761,17 @@
     return text.replace(/[A-Za-zĂÂÎȘŞȚŢăâîșşțţ]{5,}/g, hyphenateRoWord);
   }
 
+  // Textul copiat din articol nu trebuie sa contina cratimele invizibile
+  document.addEventListener('copy', e => {
+    const text = String(window.getSelection() || '');
+    if (!text.includes('\u00AD') || !e.clipboardData) return;
+    e.clipboardData.setData('text/plain', text.replace(/\u00AD/g, ''));
+    e.preventDefault();
+  });
+
   function langOf(item) {
     const meta = sourceMeta.find(s => s.name === item.source);
-    const lang = (meta && meta.lang) || 'ro';
+    const lang = (meta && meta.lang) || item.lang || 'ro'; // surse scoase intre timp: limba salvata odata cu articolul
     return READING_STRINGS[lang] ? lang : 'ro';
   }
 
@@ -3263,7 +3782,7 @@
         <div class="reading-actions">
           ${inPane ? `<span class="size-buttons"><button class="share-btn" data-size="-1" title="Text mai mic" aria-label="Text mai mic">A−</button><button class="share-btn" data-size="1" title="Text mai mare" aria-label="Text mai mare">A+</button></span>` : ''}
           <button class="share-btn" id="shareBtn" aria-label="${escapeHtml(t.shareLabel)}">${escapeHtml(t.share)}</button>
-          <button class="fav-star-reading${isFavorite(item.link) ? ' active' : ''}" id="favStarReading" aria-label="${escapeHtml(t.fav)}" aria-pressed="${isFavorite(item.link)}">${isFavorite(item.link) ? '★' : '☆'}</button>
+          <button class="fav-star-reading${isFavorite(item.link) ? ' active' : ''}" id="favStarReading" data-link="${escapeHtml(item.link)}" aria-label="${escapeHtml(t.fav)}" aria-pressed="${isFavorite(item.link)}">${isFavorite(item.link) ? '★' : '☆'}</button>
         </div>
       </div>`;
   }
@@ -3286,13 +3805,26 @@
     }
   }
 
+  // Doua atingeri rapide pe „Înapoi” nu trebuie sa scoata din aplicatie: a doua se ignora
+  // pana cand prima si-a facut efectul (vezi popstate).
+  let leavingSince = 0;
+  function startLeaving() {
+    if (Date.now() - leavingSince < 600) return false;
+    leavingSince = Date.now();
+    return true;
+  }
   function goBackToOrigin() {
-    const depth = (history.state && history.state.view === 'article' && history.state.depth) || 1;
-    history.go(-depth);
+    whenHistoryReady(() => {
+      if (currentView === 'list' || !startLeaving()) return;
+      const s = history.state || {};
+      const ov = overlays(s).length;
+      closeAaPopover({ fromHistory: true });
+      history.go(-((s.view === 'article' && s.depth) || 1) - ov);
+    });
   }
 
   function wireReadingHeader(item, t, container = mainEl, inPane = false) {
-    container.querySelector('#backBtn').addEventListener('click', inPane ? closeReaderPane : goBackToOrigin);
+    container.querySelector('#backBtn').addEventListener('click', inPane ? () => closeReaderPane() : goBackToOrigin);
     container.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => {
       const next = Math.min(6, Math.max(1, Number(settings.fontSize) + Number(b.dataset.size)));
       settings.fontSize = String(next); saveSettings(settings); applyVisualSettings();
@@ -3307,31 +3839,32 @@
     syncBarFav();
     star.addEventListener('click', () => {
       toggleFavorite(item);
-      star.classList.toggle('active');
-      star.textContent = isFavorite(item.link) ? '★' : '☆';
-      star.setAttribute('aria-pressed', String(isFavorite(item.link)));
-      syncBarFav();
+      if (inPane && currentView === 'favorites') renderFavoritesView({ keepScroll: true });
     });
   }
 
   // Fiecare deschidere de articol primeste un numar; raspunsurile intarziate ale unui
   // articol parasit intre timp (Inapoi, Articolul urmator) nu mai deseneaza nimic.
   let articleRenderToken = 0;
+  let articleRequest = null;
+  const FRESH_TEXT_MS = 30 * 60 * 1000; // text salvat de curand: nu il mai cerem o data
   async function renderArticleView(item, from = 'list', inPane = false) {
     const token = ++articleRenderToken;
     const container = inPane ? document.getElementById('readerPane') : mainEl;
     if (!inPane) {
       currentView = 'article';
       currentArticleItem = item;
+      articleFrom = from;
     }
-    try { localStorage.setItem('stiriNestireEngaged', '1'); } catch {}
+    setPageTitle(item.title);
+    lsSet('stiriNestireEngaged', '1');
     if (inPane) container.scrollTop = 0;
     else { updateNavButtons(); window.scrollTo(0, 0); }
     markAsRead(item.link);
 
     const lang = langOf(item);
     const t = { ...READING_STRINGS[lang] };
-    if (from === 'favorites') t.back = t.backFav;
+    if (from !== 'list') t.back = t.backFav;
     if (inPane) t.back = t.close;
     const metaBase = `<span class="source-tag" style="color:${colorForSource(item.source)}">${escapeHtml(item.source)}</span>${isFutureDate(item.date) ? '' : ` · ${item.dateEstimated ? t.approx + ' ' : ''}${escapeHtml(formatFullDate(item.date, lang))}`}`;
     const metaHtml = `<p class="reading-meta">${metaBase}</p>`;
@@ -3339,9 +3872,9 @@
     const metaWithTime = text => `<p class="reading-meta">${metaBase} · ${Math.max(1, Math.round(text.split(/\s+/).length / 200))} ${escapeHtml(t.readTime)}</p>`;
 
     // Urmatorul articol din lista din care ai venit (lista filtrata curenta sau Favorite)
-    const sequence = from === 'favorites' ? favorites : poolItems({ keepLink: item.link });
+    const sequence = sequenceFrom(from, item.link);
     const position = sequence.findIndex(i => i.link === item.link
-      || (from !== 'favorites' && (dupesByLink.get(i.link) || []).some(d => d.link === item.link)));
+      || (from === 'list' && (dupesByLink.get(i.link) || []).some(d => d.link === item.link)));
     const nextItem = position >= 0 ? sequence[position + 1] : null;
     const nextHtml = nextItem
       ? `<button class="next-article" id="nextArticleBtn"><span class="next-label">${escapeHtml(t.next)} →</span><span class="next-title">${escapeHtml(nextItem.title)}</span></button>`
@@ -3364,8 +3897,24 @@
       if (inPane) updatePaneProgress();
       wireReadingHeader(item, t, container, inPane);
     }
+    // Focusul ajunge pe titlu, ca tastatura si cititorul de ecran sa continue din articol
+    function focusTitle() {
+      if (token !== articleRenderToken) return;
+      const h = container.querySelector('.reading-title');
+      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    }
+    function atStart() { return (inPane ? container.scrollTop : window.scrollY) < 60; }
 
-    show(`<div class="state">${escapeHtml(t.loading)}</div>`);
+    // Titlul si linkul apar din prima clipa, iar un articol deja salvat se citeste imediat.
+    show(`${metaHtml}${titleHtml}<div class="state">${escapeHtml(t.loading)}</div>${originalLink}`);
+    focusTitle();
+    const cached = await offlineGet(item.link);
+    if (token !== articleRenderToken) return;
+    const hasCached = Boolean(cached && cached.text);
+    if (hasCached) {
+      renderBody(cached.text, navigator.onLine === false ? t.offlineSaved : '');
+      if (Date.now() - cached.cachedAt < FRESH_TEXT_MS || navigator.onLine === false) return;
+    }
 
     function renderBody(text, notice) {
       const paragraphs = text.split('\n\n').filter(p => p.trim())
@@ -3379,6 +3928,7 @@
         ${originalLink}
         ${nextHtml}`);
       wireNext();
+      focusTitle();
       updateNarrowMeasure(container);
     }
 
@@ -3387,44 +3937,46 @@
         <div class="reading-failure">
           <strong>${escapeHtml(t.failTitle)}</strong>
           <p>${escapeHtml(t.reasons[reason] || t.reasons.error)}</p>
+          ${['timeout', 'offline', 'error'].includes(reason) || !t.reasons[reason] ? `<p><button type="button" class="retry-btn" id="articleRetryBtn">${escapeHtml(t.retry)}</button></p>` : ''}
           ${originalLink}
         </div>
         ${nextHtml}`);
       wireNext();
+      const retry = container.querySelector('#articleRetryBtn');
+      if (retry) retry.addEventListener('click', () => renderArticleView(item, from, inPane));
+      focusTitle();
+      announce(t.failTitle);
     }
 
     // Motivul vine de la Worker ('blocked', 'empty', 'timeout', 'error'); fara
     // raspuns, diferentiem intre lipsa conexiunii si o eroare de server.
     let data = null;
     let reason = null;
+    if (articleRequest) articleRequest.abort(); // articolul parasit nu mai trebuie descarcat
+    const request = articleRequest = new AbortController();
     try {
-      const res = await fetch(`${WORKER_URL}?article=${encodeURIComponent(item.link)}`);
-      if (res.ok) data = await res.json();
-      else reason = 'error';
-    } catch {
-      reason = navigator.onLine === false ? 'offline' : 'error';
+      data = await fetchJson(articleUrl(item.link), ARTICLE_TIMEOUT_MS, {}, request);
+    } catch (err) {
+      reason = navigator.onLine === false ? 'offline' : err && err.name === 'AbortError' ? 'timeout' : 'error';
     }
+    if (articleRequest === request) articleRequest = null;
 
     if (data && data.text) {
-      renderBody(data.text);
-      offlineSet({ link: item.link, title: item.title, source: item.source, date: item.date, text: data.text, cachedAt: Date.now() });
+      // Un text mult mai scurt decat cel salvat inseamna, de obicei, o extragere partiala
+      if (hasCached && data.text.length < cached.text.length * 0.6) return;
+      offlineSet(offlineEntry(item, data.text));
+      if (!hasCached || (data.text !== cached.text && atStart())) renderBody(data.text);
       return;
     }
+    if (hasCached) return; // ramane textul salvat, deja pe ecran
     if (data) reason = data.reason && data.reason !== 'ok' ? data.reason : 'empty';
-
-    // Varianta salvata offline, daca exista, e mai buna decat un mesaj de eroare.
-    const cached = await offlineGet(item.link);
-    if (cached && cached.text) {
-      renderBody(cached.text, t.offlineSaved);
-      return;
-    }
     renderFailure(reason);
   }
 
   // ---- Navigare inapoi/inainte (buton fizic al telefonului + butoanele proprii) ----
   function goBackInApp() {
     if (currentView === 'list') return; // nu avem unde sa mergem inapoi in aplicatie
-    history.back();
+    if (startLeaving()) history.back();
   }
   // ---- Progresul lecturii (bara subtire de sus, doar in pagina de articol) ----
   let scrollTicking = false;
@@ -3445,10 +3997,13 @@
 
   // Apelat la fiecare schimbare de pagina (prin updateNavButtons)
   function onViewChanged() {
-    closeAaPopover();
+    if (currentView !== 'article') closeAaPopover();
+    if (temporaryStatus && document.getElementById('toast').onclick && currentView !== 'list') showStatus('');
     if (currentView !== 'list') closeFilterSheet();
     if (currentView !== 'list' && listObserver) { listObserver.disconnect(); listObserver = null; }
     document.documentElement.classList.toggle('view-article', currentView === 'article');
+    document.documentElement.dataset.view = currentView;
+    document.getElementById('searchBtn').setAttribute('aria-expanded', String(currentView === 'list' && isOverlayOpen('search')));
     updateReadingProgress();
     if (installLogicReady) {
       if (currentView === 'article') hideInstallBanner(); // nu acoperim textul pe care il citesti
@@ -3464,134 +4019,206 @@
       if (!b) return;
       if (currentView === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    const pageTitles = { settings: 'Setări', favorites: 'Favorite', help: 'Ajutor' };
+    if (pageTitles[currentView]) setPageTitle(pageTitles[currentView]);
   }
 
   window.addEventListener('popstate', event => {
-    const state = event.state;
-    if (state && state.view === 'article' && state.item) {
-      if (isWide) { renderList(); openInReader(state.item, state.from || 'list'); return; }
-      renderArticleView(state.item, state.from || 'list');
-      return;
+    if (pendingPop) { settleHistory(); return; } // pas facut de aplicatie: pagina e deja la zi
+    const state = event.state || { view: 'list' };
+    const view = state.view || 'list';
+    const ov = overlays(state);
+    leavingSince = 0;
+    if (currentView === 'list' && view !== 'list') rememberListPosition(); // „înainte” din browser
+
+    // Înapoi inchide intai ce e deschis deasupra: panoul, "Aa", cautarea, articolul de pe PC
+    let closed = false;
+    if (isOverlayOpen('filter') && !ov.includes('filter')) { closeFilterSheet({ fromHistory: true }); closed = true; }
+    if (isOverlayOpen('aa') && !ov.includes('aa')) { closeAaPopover({ fromHistory: true }); closed = true; }
+    if (view === 'list' && isOverlayOpen('search') !== ov.includes('search')) {
+      if (ov.includes('search')) openSearch(); else closeSearch({ fromHistory: true });
+      closed = currentView === 'list';
     }
-    if (state && state.view === 'settings') {
-      renderSettingsView();
-      return;
-    }
-    if (state && state.view === 'favorites') {
-      renderFavoritesView();
-      return;
-    }
-    if (state && state.view === 'help') {
-      renderHelpView();
-      return;
-    }
-    const restore = listReturnState;
-    listReturnState = null;
-    renderList(restore ? { restore } : {});
+    if (isWide && readerItem && !state.reader && view !== 'article') { closeReaderPane({ fromHistory: true }); closed = closed || view === currentView; }
+    if (closed && view === currentView) return;
+
+    showView(state);
   });
 
-
-  // ---- Încărcare inițială ----
-  let statusTimer = null;
-  function showStatus(text, hideAfterMs) {
-    const statusEl = document.getElementById('offlineStatus');
-    clearTimeout(statusTimer);
-    statusEl.textContent = text;
-    statusEl.classList.toggle('visible', Boolean(text));
-    if (hideAfterMs) statusTimer = setTimeout(() => statusEl.classList.remove('visible'), hideAfterMs);
+  // Deseneaza pagina descrisa de o intrare din istoric
+  function showView(state) {
+    const view = state.view || 'list';
+    if (view === 'article' && state.item) {
+      if (isWide) {
+        if (currentView !== 'list' || !mainEl.querySelector('ul.list')) renderList({ fromHistory: true });
+        openInReader(state.item, state.from, { push: false });
+      } else renderArticleView(state.item, state.from || 'list');
+      return;
+    }
+    const cameFrom = currentView === 'article' ? currentArticleItem : null;
+    const same = view === currentView;
+    if (view === 'settings') { if (!same) renderSettingsView(); }
+    else if (view === 'favorites') { if (!same) renderFavoritesView({ keepScroll: true }); }
+    else if (view === 'help') { if (!same) renderHelpView(); }
+    else if (!same || !mainEl.querySelector('ul.list')) {
+      const restore = listReturnState;
+      listReturnState = null;
+      renderList(restore ? { restore, fromHistory: true } : { fromHistory: true });
+    }
+    if (cameFrom && !isWide) focusListItem(cameFrom.link);
+    if (isWide && state.reader && state.item && (!readerItem || readerItem.link !== state.item.link)) {
+      openInReader(state.item, state.from, { push: false });
+    }
+  }
+  // La pornire: dupa o reincarcare ramai in pagina in care erai (articol, Setari...)
+  function restoreViewFromHistory() {
+    const s = history.state;
+    if (!s || !s.view) { history.replaceState({ view: 'list' }, ''); renderList({ fromHistory: true }); return; }
+    history.replaceState({ ...s, ov: [] }, '');
+    if (s.view === 'list') renderList({ fromHistory: true });
+    if (s.view !== 'list' || (isWide && s.reader)) showView(s);
   }
 
-  function describeLoadFailure() {
-    return navigator.onLine === false
-      ? 'Fără conexiune la internet'
-      : 'Serverul de știri nu răspunde momentan';
+  // ---- Încărcare inițială ----
+  // Mesajele de stare: sub titlul aplicatiei cand esti sus in lista, altfel intr-o eticheta care
+  // pluteste deasupra barei (antetul nu se vede cand ai derulat). baseStatus ramane pana dispare
+  // cauza (ex. "lista salvată acum 3 h"); mesajele scurte apar peste el si pleaca singure.
+  let statusTimer = null;
+  let baseStatus = '';
+  let temporaryStatus = false; // pe ecran e un mesaj scurt, nu baseStatus
+  function announce(text) {
+    const live = document.getElementById('liveRegion');
+    live.textContent = '';
+    if (text) setTimeout(() => { live.textContent = text; }, 50);
+  }
+  function setHeaderStatus(text) {
+    const el = document.getElementById('offlineStatus');
+    el.textContent = text;
+    el.classList.toggle('visible', Boolean(text));
+  }
+  function hideToast() { document.getElementById('toast').hidden = true; }
+  function showToast(text, onClick) {
+    const btn = document.getElementById('toast');
+    btn.textContent = text;
+    btn.disabled = !onClick;
+    btn.onclick = onClick ? () => { hideToast(); onClick(); } : null;
+    btn.hidden = false;
+  }
+  function showStatus(text, hideAfterMs, { onClick = null, quiet = false } = {}) {
+    clearTimeout(statusTimer);
+    temporaryStatus = Boolean(text);
+    if (!text) { hideToast(); setHeaderStatus(baseStatus); return; }
+    const headerVisible = currentView !== 'article' && window.scrollY < 40 && !onClick;
+    if (headerVisible) { hideToast(); setHeaderStatus(text); } else { setHeaderStatus(baseStatus); showToast(text, onClick); }
+    if (!quiet) announce(text);
+    if (hideAfterMs) statusTimer = setTimeout(() => showStatus(''), hideAfterMs);
+  }
+  const STALE_AFTER_MS = 30 * 60 * 1000; // serverul actualizeaza lista la fiecare ~4 minute
+  function updateBaseStatus() {
+    const old = feedGeneratedAt && Date.now() - feedGeneratedAt > STALE_AFTER_MS;
+    const age = old ? formatRelativeTime(new Date(feedGeneratedAt).toISOString()) : '';
+    let text = '';
+    if (allItems.length > 0) {
+      if (feedFailed) text = `${feedFailed}. Vezi lista ${age ? `de ${age}` : 'salvată pe acest dispozitiv'}.`;
+      else if (old) text = `Știrile au fost actualizate ultima dată ${age}. Serverul nu a mai primit altele noi.`;
+    }
+    baseStatus = text;
+    if (!temporaryStatus) setHeaderStatus(text);
+  }
+  function describeLoadFailure(err) {
+    if (navigator.onLine === false) return 'Fără conexiune la internet';
+    return err && err.name === 'AbortError' ? 'Conexiune prea lentă' : 'Serverul de știri nu răspunde momentan';
+  }
+
+  let feedGeneratedAt = 0;  // cand a adunat serverul lista
+  let feedFailed = '';      // motivul ultimei incarcari nereusite ('' = totul e bine)
+  let renderedLinks = new Set(); // articolele cunoscute cand s-a desenat ultima oara lista
+  let manualRequested = false;
+
+  function applyFeedData(data) {
+    if (Array.isArray(data.sources) && data.sources.length > 0) sourceMeta = data.sources;
+    migrateSelectedSources(sourceMeta);
+    failedSources = Array.isArray(data.failedSources) ? data.failedSources : (data.failed || []);
+    feedGeneratedAt = Number(data.generatedAt) || 0;
+    allItems = data.items
+      .filter(i => i && i.title && isHttpLink(i.link))
+      .sort((a, b) => effectiveTimestamp(b.date) - effectiveTimestamp(a.date));
   }
 
   // mode: 'initial' (la pornire) | 'manual' (butonul ↻) | 'auto' (revenire in aplicatie)
   async function loadFeed({ mode = 'initial' } = {}) {
+    if (mode === 'manual') manualRequested = true; // ↻ apasat in timpul unei incarcari: conteaza ca manual
     if (feedLoading) return;
     feedLoading = true;
     const refreshBtn = document.getElementById('refreshBtn');
-    if (refreshBtn) refreshBtn.classList.add('spinning');
-    const previousLinks = new Set(allItems.map(i => i.link));
+    refreshBtn.classList.add('spinning');
+    if (allItems.length === 0 && currentView === 'list') renderList();
 
     try {
-      const res = await fetch(WORKER_URL, { cache: 'no-store' });
-      if (!res.ok) throw new Error('server');
-      const data = await res.json();
-
-      sourceMeta = data.sources || [];
-      failedSources = data.failedSources || [];
-      allItems = (data.items || [])
-        .filter(i => i.title && isHttpLink(i.link))
-        .sort((a, b) => effectiveTimestamp(b.date) - effectiveTimestamp(a.date));
+      const data = await fetchJson(WORKER_URL, FEED_TIMEOUT_MS, { cache: 'no-cache' });
+      if (!data || !Array.isArray(data.items) || data.items.length === 0) throw new Error('lista goala');
+      applyFeedData(data);
       saveLastFeedSnapshot();
       lastFeedLoadAt = Date.now();
-
-      if (mode === 'initial') {
-        history.replaceState({ view: 'list' }, '');
-        refreshFilterUi();
-        renderList();
-        updateStickyOffsets();
-        return;
-      }
-
-      const newCount = allItems.filter(i => !previousLinks.has(i.link)).length;
-      const label = newCount > 0 ? `${newCount} ${newCount === 1 ? 'știre nouă' : 'știri noi'}` : 'Lista e la zi';
+      feedFailed = '';
       refreshFilterUi();
-      if (currentView === 'list') {
-        // Reimprospatarea automata nu te muta din locul in care citeai; cea manuala te duce sus.
-        if (mode === 'manual' || window.scrollY < 200) {
-          renderList();
-        } else {
-          showStatus(`${label} — apasă ↻ ca să le vezi`, 5000);
-          return;
-        }
-      }
-      showStatus(label, 3000);
-    } catch (err) {
-      if (mode !== 'initial') {
-        showStatus(`${describeLoadFailure()} — lista rămâne cea de dinainte.`, 4000);
+      updateBaseStatus();
+
+      const isManual = manualRequested || mode === 'manual';
+      const hadList = renderedLinks.size > 0;
+      if (currentView !== 'list') {
+        // In articol sau in Setari doar datele se schimba; lista se redeseneaza la intoarcere
+        if (currentView === 'settings') { renderCategoryOrderList(); renderSourceChecklist(); }
+        if (isManual) showStatus('Lista a fost actualizată', 3000);
         return;
       }
-      // La pornire, fara raspuns: aratam ultima lista salvata local, daca exista.
-      const snapshot = loadLastFeedSnapshot();
-      if (snapshot && snapshot.items && snapshot.items.length > 0) {
-        sourceMeta = snapshot.sources || [];
-        allItems = snapshot.items.filter(i => i.title && isHttpLink(i.link));
-        history.replaceState({ view: 'list' }, '');
-        refreshFilterUi();
-        renderList();
+      // Numaram doar ce e nou in categoria pe care o vezi
+      const newCount = hadList ? poolItems().filter(i => !renderedLinks.has(i.link)).length : 0;
+      const label = newCount > 0 ? roCount(newCount, 'știre nouă', 'știri noi') : 'Lista e la zi';
+      if (!hadList || isManual || window.scrollY < 40) {
+        const typing = document.activeElement && document.activeElement.id === 'searchInput';
+        renderList(typing ? { keepScroll: true } : {});
         updateStickyOffsets();
-        showStatus(`${describeLoadFailure()} — se arată ultima listă salvată.`);
-        return;
+        if (isManual || (hadList && newCount > 0)) showStatus(baseStatus && isManual ? baseStatus : label, 3000);
+      } else if (newCount > 0) {
+        // Reimprospatarea automata nu te muta din locul in care citesti
+        showStatus(`${label} ↑`, 12000, { onClick: () => { renderList(); } });
       }
-      mainEl.innerHTML = `
-        <div class="state">
-          <strong>Nu am putut încărca știrile</strong>
-          ${describeLoadFailure()}. Încearcă din nou peste câteva momente.
-          <br><button class="retry-btn" id="retryBtn">Încearcă din nou</button>
-        </div>`;
-      document.getElementById('retryBtn').addEventListener('click', () => loadFeed());
+    } catch (err) {
+      feedFailed = describeLoadFailure(err);
+      updateBaseStatus();
+      if (allItems.length === 0) { if (currentView === 'list') { feedLoading = false; renderList(); } }
+      else if (mode !== 'initial' || manualRequested) showStatus(baseStatus, 5000);
+      else setHeaderStatus(baseStatus);
     } finally {
       feedLoading = false;
-      if (refreshBtn) refreshBtn.classList.remove('spinning');
+      manualRequested = false;
+      refreshBtn.classList.remove('spinning');
     }
   }
 
-  // Revenire in aplicatie dupa mai mult de 5 minute: reimprospatare automata, discreta.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && lastFeedLoadAt && Date.now() - lastFeedLoadAt > 5 * 60 * 1000) {
-      loadFeed({ mode: 'auto' });
-    }
-  });
+  // Revenire in aplicatie dupa mai mult de 5 minute, sau internet revenit dupa o incarcare
+  // nereusita: reimprospatare automata, discreta.
+  function refreshIfNeeded() {
+    if (document.visibilityState !== 'visible') return;
+    updateBaseStatus();
+    if (feedFailed || Date.now() - lastFeedLoadAt > 5 * 60 * 1000) loadFeed({ mode: 'auto' });
+  }
+  document.addEventListener('visibilitychange', refreshIfNeeded);
+  window.addEventListener('online', () => { refreshIfNeeded(); syncFavoriteTexts(); });
 
   // ---- Pornire ----
   applyVisualSettings();
   initHeaderButtons();
+  // Lista de data trecuta apare imediat; cea noua o inlocuieste cand soseste.
+  const startSnapshot = loadLastFeedSnapshot();
+  if (startSnapshot) applyFeedData(startSnapshot);
   applyLayout();
+  refreshFilterUi();
+  restoreViewFromHistory();
+  updateStickyOffsets();
   loadFeed();
-  offlinePrune();
+  offlinePrune().then(() => setTimeout(syncFavoriteTexts, 4000));
 
   // ---- Instalare ----
   // - Bannerul apare dupa ce utilizatorul a citit primul articol (sau dupa ~40 de secunde),
@@ -3621,10 +4248,10 @@
       .test(navigator.userAgent);
   }
   function canOfferInstall() {
-    return !isStandalone() && !localStorage.getItem(INSTALLED_KEY);
+    return !isStandalone() && !lsGet(INSTALLED_KEY);
   }
   function installSnoozed() {
-    const t = Number(localStorage.getItem(INSTALL_DISMISSED_KEY) || 0);
+    const t = Number(lsGet(INSTALL_DISMISSED_KEY) || 0);
     return t > 0 && Date.now() - t < INSTALL_SNOOZE_MS;
   }
   function currentInstallMode() {
@@ -3681,8 +4308,8 @@
     deferredInstallPrompt.prompt();
     const choice = await deferredInstallPrompt.userChoice;
     deferredInstallPrompt = null;
-    if (choice && choice.outcome === 'accepted') localStorage.setItem(INSTALLED_KEY, '1');
-    else localStorage.setItem(INSTALL_DISMISSED_KEY, String(Date.now()));
+    if (choice && choice.outcome === 'accepted') lsSet(INSTALLED_KEY, '1');
+    else lsSet(INSTALL_DISMISSED_KEY, String(Date.now()));
     refreshInstallButtons();
   }
 
@@ -3692,7 +4319,7 @@
     const mode = currentInstallMode();
     if (mode === 'manual') return; // fara buton de instalare: nu insistam, ramane in Setari/Ajutor
     if (mode !== 'inapp') {
-      if (currentView !== 'list' || !localStorage.getItem(ENGAGED_KEY)) return;
+      if (currentView !== 'list' || !lsGet(ENGAGED_KEY)) return;
     }
     showInstallBanner(mode);
   }
@@ -3729,18 +4356,18 @@
 
   document.getElementById('installDismissBtn').addEventListener('click', () => {
     hideInstallBanner();
-    localStorage.setItem(INSTALL_DISMISSED_KEY, String(Date.now()));
+    lsSet(INSTALL_DISMISSED_KEY, String(Date.now()));
   });
 
   window.addEventListener('appinstalled', () => {
     hideInstallBanner();
-    localStorage.setItem(INSTALLED_KEY, '1');
+    lsSet(INSTALLED_KEY, '1');
     refreshInstallButtons();
   });
 
   // Implicare: primul articol citit (marcat in pagina articolului) sau ~40 de secunde in aplicatie
   setTimeout(() => {
-    localStorage.setItem(ENGAGED_KEY, '1');
+    lsSet(ENGAGED_KEY, '1');
     maybeShowInstallBanner();
   }, 40000);
   // Browser intern: aratam indicatia devreme, inainte ca omul sa inchida pagina
@@ -3760,13 +4387,10 @@
     }
 
     let refreshingPage = false;
-    // La prima vizita nu exista inca un service worker care controleaza pagina; cand cel
-    // nou preia controlul (clients.claim) nu e o actualizare, deci nu reincarcam pagina
-    // (altfel cine deschisese deja un articol era aruncat inapoi la lista).
-    const hadController = Boolean(navigator.serviceWorker.controller);
+    // Se reincarca doar fereastra in care ai apasat „Reîncarcă”, nu si altele in care citesti.
     let userRequestedUpdate = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshingPage || !(hadController || userRequestedUpdate)) return;
+      if (refreshingPage || !userRequestedUpdate) return;
       refreshingPage = true;
       window.location.reload();
     });

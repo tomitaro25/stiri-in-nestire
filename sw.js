@@ -1,6 +1,7 @@
 // Numele cache-ului include un numar de versiune - cand schimbam shell-ul aplicatiei
 // (index.html, manifest, iconite), crestem numarul, ca telefoanele sa stie sa ia varianta noua.
-const CACHE_NAME = 'stiri-in-nestire-v65';
+const CACHE_PREFIX = 'stiri-in-nestire-';
+const CACHE_NAME = CACHE_PREFIX + 'v66';
 
 // "Shell-ul" aplicatiei: fisierele care fac aplicatia sa arate si sa functioneze,
 // spre deosebire de continutul (stirile), care vine mereu proaspat de la Worker.
@@ -30,10 +31,11 @@ self.addEventListener('message', event => {
 });
 
 self.addEventListener('activate', event => {
-  // La activarea unei versiuni noi, stergem cache-urile vechi cu alt nume
+  // La activarea unei versiuni noi, stergem cache-urile vechi ale ACESTEI aplicatii. Pe aceeasi
+  // adresa (tomitaro25.github.io) stau si alte aplicatii, ale caror cache-uri nu le atingem.
   event.waitUntil(
     caches.keys().then(names =>
-      Promise.all(names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name)))
+      Promise.all(names.filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME).map(name => caches.delete(name)))
     )
   );
   self.clients.claim();
@@ -54,6 +56,9 @@ self.addEventListener('fetch', event => {
   // adaugiri ca ?fbclid=... (Facebook) sau ?utm_...: altfel, offline, nu se gasea in cache,
   // iar online fiecare varianta de link se salva separat si cache-ul crestea la nesfarsit.
   const isNavigation = request.mode === 'navigate';
+  // Alt fisier deschis direct (ex. manifest.json, o poza) nu trebuie salvat in locul aplicatiei
+  const scopePath = new URL('./', self.location.href).pathname;
+  if (isNavigation && url.pathname !== scopePath && url.pathname !== scopePath + 'index.html') return;
   const cacheKey = isNavigation ? './index.html' : request;
 
   // Fisierele shell-ului aplicatiei: incearca cache-ul intai (rapid, merge si offline),

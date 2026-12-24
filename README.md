@@ -3,7 +3,7 @@
 Agregator de știri românești și internaționale, ca aplicație web instalabilă (PWA): titlurile din 41 de publicații într-o singură listă cronologică, fără cont, fără reclame. Articolele se citesc direct în aplicație, cu textul extras din pagina originală.
 
 - **Aplicația:** https://tomitaro25.github.io/stiri-in-nestire/ (se instalează din browser; există și un APK pentru Android, împachetat ca TWA)
-- **Versiunea curentă a interfeței:** v64 (`CACHE_NAME` din `app/sw.js`)
+- **Versiunea curentă a interfeței:** v66 (`CACHE_NAME` din `sw.js`)
 
 ---
 
@@ -14,8 +14,11 @@ Agregator de știri românești și internaționale, ca aplicație web instalabi
 - **Categorii și surse:** Actualități, Vremea, Sport, Financiar, IT/Tech, Religie, Cultură, Internațional (grupat pe limbi). Se poate alege o categorie sau mai multe deodată și se poate restrânge la anumite surse.
 - **Vremea:** categorie automată — titlurile despre vreme, prognoze și avertizări, din sursele românești de actualitate.
 - **Ascunde știrile repetate:** aceeași știre publicată de mai multe surse apare o singură dată (din sursa preferată), cu celelalte variante sub titlu („Și la: …”). Gruparea compară cuvintele importante din titlu, doar în aceeași limbă, la cel mult 36 de ore distanță.
-- **Căutare** în titluri, **Favorite**, **articole citite** estompate sau ascunse.
-- **Citit fără internet:** salvează textul articolelor din selecția curentă (IndexedDB, 14 zile).
+- **Căutare** în titluri, fără să conteze diacriticele sau ordinea cuvintelor: întâi în categoria aleasă, cu butonul „Caută în toate (N)”.
+- **Favorite:** steluța păstrează și textul articolului, fără termen; din Setări se poate descărca o copie a listei și adăuga pe alt dispozitiv. **Articolele citite** apar estompate sau dispar.
+- **Citit fără internet:** se păstrează articolele deschise și cele descărcate din panoul de categorii (IndexedDB, 14 zile). Se găsesc în pagina „Favorite”, sub cele cu steluță.
+- **Conexiune slabă:** lista de data trecută apare imediat; aplicația așteaptă cel mult 12 secunde lista nouă (25 pentru un articol) și spune când știrile sunt mai vechi de 30 de minute.
+- **Butonul Înapoi** închide întâi ce e deschis deasupra (panou, căutare, „Aa”, articolul de pe PC). „Înapoi” din bara de jos duce direct la listă.
 - **Aspect:** temă deschisă / întunecată / sepia / automată, 3 fonturi, 6 mărimi de text, 4 culori de text, aliniere.
 - **Articole în alte limbi:** butoanele și mesajele din pagina articolului apar în limba sursei (FR, EN, DE); dacă textul nu poate fi afișat, aplicația spune de ce (site blocat, abonament, timeout).
 - **Instalare și distribuire:** banner de instalare adaptat browserului (Android, iOS, browsere din aplicații), „Recomandă aplicația”, previzualizare Open Graph pentru linkuri.
@@ -34,16 +37,16 @@ Două piese, găzduite separat:
 ```
  GitHub Pages                         Cloudflare Workers (plan gratuit)
  ┌──────────────────────┐             ┌─────────────────────────────────────┐
- │ app/index.html  (UI) │── GET / ──▶ │ worker.js                           │
- │ app/sw.js (offline)  │◀─ feed JSON─│  • GET /       → feed-ul din KV      │
- │ app/manifest.json    │─ ?article ─▶│  • ?article=   → textul articolului  │
+ │ index.html      (UI) │── GET / ──▶ │ worker.js                           │
+ │ sw.js     (offline)  │◀─ feed JSON─│  • GET /       → feed-ul din KV      │
+ │ manifest.json        │─ ?article ─▶│  • ?article=   → textul articolului  │
  └──────────────────────┘── ?image ──▶│  • ?image=     → proxy de imagini    │
                                       │  • cron la 4 min → reconstruiește    │
                                       │    feed-ul și îl salvează în KV      │
                                       └─────────────────────────────────────┘
 ```
 
-1. **Frontend** — un singur fișier `app/index.html` (HTML/CSS/JS fără framework și fără build), plus `sw.js` (service worker: interfața merge și offline) și `manifest.json`. Toate preferințele utilizatorului stau local (localStorage / IndexedDB).
+1. **Frontend** — un singur fișier `index.html` (HTML/CSS/JS fără framework și fără build), plus `sw.js` (service worker: interfața merge și offline) și `manifest.json`. Toate preferințele utilizatorului stau local (localStorage / IndexedDB).
 2. **Backend** — `worker.js`, un Cloudflare Worker care:
    - la fiecare **4 minute** (Cron Trigger) citește toate sursele, câte 5 în paralel, le transformă într-un format comun (titlu, link, dată, sursă, imagine) și salvează feed-ul combinat în **Workers KV** (cheia `feed:v2`, cu `generatedAt` în metadata);
    - la deschiderea aplicației (`GET /`) trimite feed-ul exact cum e salvat în KV, fără să-l reconstruiască;
@@ -56,7 +59,7 @@ Aplicația nu vorbește niciodată direct cu site-urile sursă: totul trece prin
 
 | Categorie | Surse |
 |---|---|
-| Actualități (RO) | Digi24, G4Media, HotNews, Adevărul, România Liberă, PressOne, Recorder, Biziday, Ziare.com, Republica, Factual.ro, Veridica, Context.ro, Buletin de București |
+| Actualități (RO) | Digi24, G4Media, HotNews, Adevărul, Snoop, PressOne, Recorder, Biziday, Ziare.com, Republica, Factual.ro, Veridica, Context.ro, Buletin de București |
 | Sport | GSP, Digi Sport |
 | Financiar | Profit.ro, BURSA.RO, StartupCafe |
 | IT/Tech | Go4it, XDA Developers, TechCrunch, Ars Technica |
@@ -66,8 +69,8 @@ Aplicația nu vorbește niciodată direct cu site-urile sursă: totul trece prin
 
 Regulă: orice sursă cu țară diferită de RO apare la Internațional (grupată pe limbi), cu excepția IT/Tech, unde subiectul contează mai mult decât țara.
 
-Rezerve testate, dar neactivate (în `CANDIDATE_FEEDS`): Snoop, Public Record, Politico Europe, The Conversation FR, Economica.net, B365.
-Scoase definitiv, pentru că blochează Worker-ul: Le Monde, France 24, TV5Monde, RFI (FR și RO).
+Rezerve testate, dar neactivate (în `CANDIDATE_FEEDS`): Public Record, Politico Europe, The Conversation FR, Economica.net, B365.
+Scoase definitiv, pentru că blochează Worker-ul: Le Monde, France 24, TV5Monde, RFI (FR și RO), România Liberă.
 
 ## Limitele planului gratuit Cloudflare
 
@@ -111,9 +114,9 @@ Diagnosticul nu atinge feed-ul și nu scrie în KV; consumă cereri doar când �
 - **Un site răspunde cu 202/403 sau o pagină de verificare:** `?debug_headers=<Sursa>`. Dacă o identitate trece, o setez pe sursă (`headers: HEADER_VARIANTS.appBot`) și, pentru articole, în `ARTICLE_HEADERS`. Dacă niciuna nu trece, sursa e blocată după adresele Cloudflare și se scoate.
 - **Un site răspunde cu 429 (prea multe cereri):** citesc sursa mai rar cu `throttled(sursa, minute)`.
 - **Publicare:**
-  - `worker.js` → deploy manual din dashboard-ul Cloudflare;
-  - `app/` → push pe GitHub (Pages se actualizează singur);
-  - la orice schimbare în `index.html` sau `sw.js` cresc numărul din `CACHE_NAME` (`app/sw.js`), altfel aplicațiile deja instalate nu văd schimbarea.
+  - `worker.js` → deploy manual din dashboard-ul Cloudflare; copia din acest repo trebuie să fie identică cu cea publicată;
+  - `index.html`, `sw.js`, `manifest.json` → push pe `main` (Pages se actualizează singur);
+  - la orice schimbare în `index.html` sau `sw.js` cresc numărul din `CACHE_NAME` (`sw.js`), ca aplicațiile instalate să afișeze „O versiune nouă e disponibilă”. (`index.html` se înnoiește și fără asta, dar abia la următoarea pornire, fără anunț.)
 
 ## Statistici de utilizare
 
@@ -121,16 +124,26 @@ Cloudflare Web Analytics (fără cookie-uri, fără identificarea vizitatorilor)
 
 ## Limitări cunoscute
 
-- **Site-uri care blochează citirea automată** (Le Monde, France 24, TV5Monde, RFI) — scoase din listă.
+- **Site-uri care blochează citirea automată** (Le Monde, France 24, TV5Monde, RFI, România Liberă) — scoase din listă.
 - **Articole doar pentru abonați** — aplicația afișează ce se poate extrage și avertizează că textul pare incomplet.
 - **Republica** — nu are RSS; se citesc doar articolele vizibile pe prima pagină.
-- **Historia** — nu are dată în listă; ora afișată (cu „≈”) e momentul în care worker-ul a văzut prima dată articolul.
+- **Historia** — nu are RSS; titlurile și datele se citesc din pagina de articole. Dacă o dată lipsește, ora (cu „≈”) e momentul în care worker-ul a văzut prima dată articolul.
+- **Intertitlurile și listele** din articole nu se păstrează.
 - **Ziarul Lumina** — publică data ediției tipărite (adesea în viitor); se folosește tot ora „văzut prima dată”, marcată cu „≈”.
 - **„Ascunde știrile repetate”** — grupează după cuvintele din titlu, doar în aceeași limbă; titlurile formulate foarte diferit pot rămâne separate.
 
 ## Stack
 
-- Frontend: HTML/CSS/JS vanilla, un singur fișier, fără build și fără dependențe; service worker pentru offline; IndexedDB pentru articolele salvate.
+- Frontend: HTML/CSS/JS vanilla, un singur fișier, fără build și fără biblioteci (fonturile vin de la Google Fonts); service worker pentru offline; IndexedDB pentru articolele salvate.
 - Backend: Cloudflare Workers (JavaScript, `HTMLRewriter`), Workers KV, Cron Trigger.
 - Găzduire: GitHub Pages (interfața), Cloudflare (worker-ul și statisticile).
 - Android: TWA generat cu PWABuilder; `assetlinks.json` servit din repo-ul `tomitaro25.github.io` (cu fișier `.nojekyll`).
+
+## Audit (decembrie 2026)
+
+Primul audit complet: folosire, tehnic, accesibilitate, securitate și documentație, cu auditori independenți.
+
+- **Reparat în `worker.js`:** datele greșite de la Historia și Republica, poze cu adrese stricate, paragrafe pierdute sau reclame rămase în text, articole vechi reapărute ca noi, România Liberă înlocuită cu Snoop.
+- **Reparat în aplicație (v66):** așteptare fără limită pe semnal slab, ieșirea accidentală din aplicație cu Înapoi, căutarea fără diacritice, favorite fără text offline, surse noi ascunse, grupări greșite și știri de vreme ratate, cache-uri ale altor aplicații șterse la actualizare, contrast și folosire din tastatură sau cu cititor de ecran.
+- **Rămas deschis, la alegere:** cheie pentru adresele de diagnostic, intertitluri și liste în articole, domeniu propriu.
+- **Neverificat:** telefon real, APK, iPhone, TalkBack.
