@@ -2086,7 +2086,7 @@
     info.hidden = !searchQuery;
     if (!searchQuery) return;
     const text = document.createElement('span');
-    const narrowed = activeCategories.size > 0 || activeSources.size > 0;
+    const narrowed = activeCategories.size > 0;
     text.textContent = `${roCount(found, 'rezultat', 'rezultate')} în ${searchAll || !narrowed ? 'toate categoriile' : searchScopeLabel()}`;
     info.appendChild(text);
     if (!narrowed) return;
@@ -2835,14 +2835,13 @@
       });
     }
 
-    if (activeSources.size > 0 && !allSources && !everywhere) {
-      // Aplicam doar sursele din activeSources care apartin categoriilor curent
-      // active (sau, daca nu e nicio categorie activa, orice sursa efectiva).
+    // La „Toate” panoul nu arata surse, deci o alegere facuta intr-o categorie nu se aplica:
+    // altfel lista ramanea doar cu acea sursa, fara niciun semn si fara cale de iesire.
+    if (activeSources.size > 0 && activeCategories.size > 0 && !allSources && !everywhere) {
+      // Aplicam doar sursele din activeSources care apartin categoriilor curent active.
       // Restul raman memorate in activeSources, fara efect acum, dar gata sa
       // redevina relevante daca utilizatorul reselecteaza categoria potrivita.
-      const validScope = activeCategories.size > 0
-        ? new Set(sourcesInActiveCategories().map(s => s.name))
-        : names;
+      const validScope = new Set(sourcesInActiveCategories().map(s => s.name));
       const effectiveNarrow = new Set(Array.from(activeSources).filter(n => validScope.has(n)));
       if (effectiveNarrow.size > 0) {
         items = items.filter(i => effectiveNarrow.has(i.source));
@@ -2975,10 +2974,11 @@
     const matches = i => !searchQuery || matchesSearch(i);
     dedupeCache.groups.forEach(idxs => {
       const all = idxs.map(i => wide[i]);
-      // Cu o cautare activa: grupul apare daca macar un titlu se potriveste, iar
-      // reprezentantul se alege dintre titlurile care se potrivesc.
-      if (searchQuery && !all.some(matches)) return;
-      // Reprezentantul: intai sursele bifate, in ordinea ta din Setari; apoi celelalte.
+      // Grupul apare doar daca o sursa aleasa (bifata in Setari si, daca ai restrans, in panou)
+      // are stirea, iar cu o cautare activa, daca titlul ei se potriveste. Fara asta, alegerea
+      // surselor nu avea niciun efect cat timp stirile repetate erau ascunse.
+      if (!all.some(i => preferredLinks.has(i.link) && matches(i))) return;
+      // Reprezentantul: din sursele alese, in ordinea ta din Setari; celelalte stau la „Și la: …".
       const members = all.sort((a, b) =>
         (matches(a) ? 0 : 1) - (matches(b) ? 0 : 1) ||
         (preferredLinks.has(a.link) ? 0 : 1) - (preferredLinks.has(b.link) ? 0 : 1)

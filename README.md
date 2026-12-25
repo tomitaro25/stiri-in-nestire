@@ -3,7 +3,7 @@
 Agregator de știri românești și internaționale, ca aplicație web instalabilă (PWA): titlurile din 41 de publicații într-o singură listă cronologică, fără cont, fără reclame. Articolele se citesc direct în aplicație, cu textul extras din pagina originală.
 
 - **Aplicația:** https://tomitaro25.github.io/stiri-in-nestire/ (se instalează din browser; există și un APK pentru Android, împachetat ca TWA)
-- **Versiunea curentă a interfeței:** v68 (`CACHE_NAME` din `sw.js`)
+- **Versiunea curentă a interfeței:** v69 (`CACHE_NAME` din `sw.js`)
 
 ---
 
