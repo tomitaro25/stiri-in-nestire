@@ -3,7 +3,7 @@
 Agregator de știri românești și internaționale, ca aplicație web instalabilă (PWA): titlurile din 41 de publicații într-o singură listă cronologică, fără cont, fără reclame. Articolele se citesc direct în aplicație, cu textul extras din pagina originală.
 
 - **Aplicația:** https://tomitaro25.github.io/stiri-in-nestire/ (se instalează din browser; există și un APK pentru Android, împachetat ca TWA)
-- **Versiunea curentă a interfeței:** v67 (`CACHE_NAME` din `sw.js`)
+- **Versiunea curentă a interfeței:** v68 (`CACHE_NAME` din `sw.js`)
 
 ---
 
@@ -93,7 +93,9 @@ Mecanisme care țin bugetul jos:
 
 ## Diagnostic (direct din browser)
 
-Toate se apelează pe adresa Worker-ului, ex. `https://stiri-proxy.tun-app.workers.dev/?debug_feed=1`.
+Toate cer cheia de diagnostic: `https://stiri-proxy.tun-app.workers.dev/?debug_feed=1&key=<cheia>`. Fără cheie (sau cu una greșită) răspund cu 403.
+
+Cheia se pune în Cloudflare, la worker: **Settings → Variables and Secrets → Add**, tip **Secret**, nume `DEBUG_KEY`, valoare o parolă lungă doar din litere și cifre, apoi **Deploy**. Nu se scrie în cod sau în acest fișier (depozitul e public). Cât timp secretul nu există, diagnosticul e oprit complet; aplicația merge normal.
 
 | Adresă | Ce arată |
 |---|---|
@@ -111,6 +113,7 @@ Diagnosticul nu atinge feed-ul și nu scrie în KV; consumă cereri doar când �
 ## Cum modific ceva
 
 - **Adaug o sursă:** o pun întâi în `CANDIDATE_FEEDS` și o verific cu `?test_candidate=` și `?debug_extract=`. Dacă merge, o mut în `SOURCES` cu `genericFeedSource('Nume', 'url-feed', { country, category, lang })` și scot alta, ca să rămân sub 50 de cereri. Majoritatea site-urilor WordPress au feed la `/feed/`.
+- **Intertitluri și liste:** worker-ul trimite, pe lângă `text`, câmpul `kinds`: câte o literă pentru fiecare bucată (`p` paragraf, `h` intertitlu, `l` element de listă). Ce titluri și liste țin de articol decide `shapeBlocks`; titlurile de casete („Citește și”, „Newsletter”) se exclud în `HEADING_JUNK_RE`, iar comentariile și casetele despre autor în `NON_ARTICLE_BOXES`.
 - **Un articol nu se extrage corect:** `?debug_extract=<Sursa>&show=1` arată containerul în care stă textul; adaug selectorul potrivit în `ARTICLE_EXTRACTORS` (ex. `'ziarullumina.ro': [['#article .text p']]`). Textele fixe care se strecoară (subsoluri, apeluri la donații) merg în `ARTICLE_JUNK`.
 - **Un site răspunde cu 202/403 sau o pagină de verificare:** `?debug_headers=<Sursa>`. Dacă o identitate trece, o setez pe sursă (`headers: HEADER_VARIANTS.appBot`) și, pentru articole, în `ARTICLE_HEADERS`. Dacă niciuna nu trece, sursa e blocată după adresele Cloudflare și se scoate.
 - **Un site răspunde cu 429 (prea multe cereri):** citesc sursa mai rar cu `throttled(sursa, minute)`.
@@ -147,5 +150,6 @@ Primul audit complet: folosire, tehnic, accesibilitate, securitate și documenta
 
 - **Reparat în `worker.js`:** datele greșite de la Historia și Republica, poze cu adrese stricate, paragrafe pierdute sau reclame rămase în text, articole vechi reapărute ca noi, România Liberă înlocuită cu Snoop.
 - **Reparat în aplicație (v66):** așteptare fără limită pe semnal slab, ieșirea accidentală din aplicație cu Înapoi, căutarea fără diacritice, favorite fără text offline, surse noi ascunse, grupări greșite și știri de vreme ratate, cache-uri ale altor aplicații șterse la actualizare, contrast și folosire din tastatură sau cu cititor de ecran.
-- **Rămas deschis, la alegere:** cheie pentru adresele de diagnostic, intertitluri și liste în articole, domeniu propriu.
+- **Făcut după audit:** cheie pentru adresele de diagnostic, intertitluri și liste în articole.
+- **Rămas deschis, la alegere:** domeniu propriu.
 - **Neverificat:** telefon real, APK, iPhone, TalkBack.

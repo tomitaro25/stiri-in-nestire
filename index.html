@@ -567,7 +567,7 @@
   }
   html[data-theme="dark"] .reading-thumb { filter: brightness(0.88); }
   /* Pe hartia sepia, textul articolului putin mai gros: literele subtiri se pierdeau */
-  html[data-theme="sepia"] .reading-body p { font-weight: 500; }
+  html[data-theme="sepia"] .reading-body :is(p, li) { font-weight: 500; }
   /* Imaginea ramane mereu in dreapta sus, la orice marime de font. La fonturile mari
      doar se micsoreaza putin, ca textul de langa ea sa nu ajunga la 8-10 litere pe rand. */
   html[data-font-size="4"] .reading-thumb,
@@ -838,7 +838,7 @@
      silabe ca sa nu apara spatii mari intre cuvinte pe ecrane inguste. Browserul
      desparte dupa limba articolului (atributul lang de pe .reading). Titlurile raman
      aliniate la stanga: rândurile lor scurte ar arata rau intinse intre margini. */
-  html[data-text-align="justify"] .reading-body p {
+  html[data-text-align="justify"] .reading-body p, html[data-text-align="justify"] .reading-body li {
     text-align: justify;
     text-justify: inter-word;
     -webkit-hyphens: auto;
@@ -847,14 +847,27 @@
   }
   /* Rand prea scurt (font mare pe ecran ingust): intinderea intre margini ar lasa spatii mari
      intre cuvinte, deci textul se aliniaza automat la stanga (despartirea in silabe ramane). */
-  html[data-text-align="justify"] .reading-body.narrow-measure p { text-align: left; }
-  .reading-body p {
+  html[data-text-align="justify"] .reading-body.narrow-measure :is(p, li) { text-align: left; }
+  .reading-body p, .reading-body li {
     font-family: var(--font-title);
     font-size: calc(1.125rem * var(--content-scale));
     line-height: 1.6;
     max-width: 66ch;
     margin: 0 0 1.1em;
     color: var(--ink);
+  }
+  .reading-body ul { margin: 0 0 1.1em; padding-left: 1.4em; }
+  .reading-body li { margin-bottom: 0.45em; padding-left: 0.15em; }
+  .reading-body li::marker { color: var(--ink-soft); }
+  .reading-body h2 {
+    font-family: var(--font-title);
+    font-size: calc(1.3rem * var(--content-scale));
+    line-height: 1.3;
+    font-weight: 700;
+    max-width: 52ch;
+    margin: 1.5em 0 0.5em;
+    color: var(--ink);
+    overflow-wrap: break-word;
   }
 
   .reading-source-link {
@@ -2388,7 +2401,7 @@
     let data;
     try { data = await fetchJson(articleUrl(item.link), ARTICLE_TIMEOUT_MS); } catch { return 'offline'; }
     if (!data || !data.text) return data && data.reason === 'timeout' ? 'offline' : 'none';
-    return (await offlineSet(offlineEntry(item, data.text))) ? 'ok' : 'none';
+    return (await offlineSet(offlineEntry(item, data))) ? 'ok' : 'none';
   }
   // Favoritele ramase fara text (salvate fara internet sau in versiuni mai vechi): cateva la
   // fiecare pornire, pe rand; cele fara text disponibil nu se mai cer dupa 3 incercari.
@@ -2481,9 +2494,9 @@
       return true;
     } catch { return false; }
   }
-  function offlineEntry(item, text) {
+  function offlineEntry(item, { text, kinds }) {
     return { link: item.link, title: item.title, source: item.source, date: item.date, image: item.image || null,
-      lang: langOf(item), ...(item.dateEstimated ? { dateEstimated: true } : {}), text, cachedAt: Date.now() };
+      lang: langOf(item), ...(item.dateEstimated ? { dateEstimated: true } : {}), text, ...(kinds ? { kinds } : {}), cachedAt: Date.now() };
   }
   // Articolele salvate, fara cele de la Favorite (cele mai noi primele)
   async function offlineList() {
@@ -2496,7 +2509,7 @@
       });
       return all.filter(a => a.text && a.title && !isFavorite(a.link))
         .sort((a, b) => effectiveTimestamp(b.date) - effectiveTimestamp(a.date))
-        .map(({ text, ...item }) => item);
+        .map(({ text, kinds, ...item }) => item);
     } catch { return []; }
   }
   async function offlineGetAllKeys() {
@@ -2602,7 +2615,7 @@
           const data = await fetchJson(articleUrl(item.link), ARTICLE_TIMEOUT_MS);
           // Articolele fara text nu se salveaza: altfel ar parea "descarcate" si n-ar mai fi reincercate.
           if (!data || !data.text) noText++;
-          else if (await offlineSet(offlineEntry(item, data.text))) saved++;
+          else if (await offlineSet(offlineEntry(item, data))) saved++;
           else failed++;
         } catch { failed++; }
         done++;
@@ -3859,6 +3872,23 @@
     });
   }
 
+  // Textul articolului: bucati despartite de un rand gol. `kinds` (de la Worker) are cate o litera
+  // pentru fiecare: p = paragraf, h = intertitlu, l = element de lista. Lipseste la textele
+  // salvate mai demult; atunci totul e paragraf.
+  function articleBodyHtml(text, kinds, lang) {
+    const blocks = text.split('\n\n');
+    const known = typeof kinds === 'string' && kinds.length === blocks.length;
+    let html = '', inList = false;
+    blocks.forEach((block, i) => {
+      if (!block.trim()) return;
+      const kind = known ? kinds[i] : 'p';
+      if (inList !== (kind === 'l')) { html += inList ? '</ul>' : '<ul>'; inList = !inList; }
+      const safe = escapeHtml(lang === 'ro' && kind !== 'h' ? hyphenateRo(block) : block);
+      html += kind === 'h' ? `<h2>${safe}</h2>` : kind === 'l' ? `<li>${safe}</li>` : `<p>${safe}</p>`;
+    });
+    return html + (inList ? '</ul>' : '');
+  }
+
   // Fiecare deschidere de articol primeste un numar; raspunsurile intarziate ale unui
   // articol parasit intre timp (Inapoi, Articolul urmator) nu mai deseneaza nimic.
   let articleRenderToken = 0;
@@ -3928,13 +3958,12 @@
     if (token !== articleRenderToken) return;
     const hasCached = Boolean(cached && cached.text);
     if (hasCached) {
-      renderBody(cached.text, navigator.onLine === false ? t.offlineSaved : '');
+      renderBody(cached, navigator.onLine === false ? t.offlineSaved : '');
       if (Date.now() - cached.cachedAt < FRESH_TEXT_MS || navigator.onLine === false) return;
     }
 
-    function renderBody(text, notice) {
-      const paragraphs = text.split('\n\n').filter(p => p.trim())
-        .map(p => `<p>${escapeHtml(lang === 'ro' ? hyphenateRo(p) : p)}</p>`).join('');
+    function renderBody({ text, kinds }, notice) {
+      const paragraphs = articleBodyHtml(text, kinds, lang);
       const shortNote = text.length < INCOMPLETE_TEXT_CHARS
         ? `<p class="reading-note">${escapeHtml(t.incomplete)}</p>` : '';
       show(`${metaWithTime(text)}${titleHtml}
@@ -3979,9 +4008,11 @@
 
     if (data && data.text) {
       // Un text mult mai scurt decat cel salvat inseamna, de obicei, o extragere partiala
-      if (hasCached && data.text.length < cached.text.length * 0.6) return;
-      offlineSet(offlineEntry(item, data.text));
-      if (!hasCached || (data.text !== cached.text && atStart())) renderBody(data.text);
+      // (nu si fata de un text salvat inainte de `kinds`: acela putea contine comentarii sau alte articole)
+      const cachedComparable = hasCached && Boolean(cached.kinds) === Boolean(data.kinds);
+      if (cachedComparable && data.text.length < cached.text.length * 0.6) return;
+      offlineSet(offlineEntry(item, data));
+      if (!hasCached || ((data.text !== cached.text || data.kinds !== cached.kinds) && atStart())) renderBody(data);
       return;
     }
     if (hasCached) return; // ramane textul salvat, deja pe ecran

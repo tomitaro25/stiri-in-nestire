@@ -419,7 +419,7 @@ const ARTICLE_EXTRACTORS = {
   'ziarullumina.ro': [['#article .text p'], ['.text p']],
   // Surse noi: selector precis intai, apoi cel generic ca rezerva.
   // Verificate cu ?debug_extract la 24.10.2026:
-  'context.ro': [['main p']],                // .entry-content / article nu exista in pagina
+  'context.ro': [['.post-content p'], ['main p']], // in 'main' intra si comentariile
   'buletin.de': [['article p'], ['main p']],
   'theguardian.com': [['article p'], ['main p']],
   // In "article p" / "main p" intra si casetele de newsletter sau rezumatele altor articole
@@ -442,7 +442,7 @@ const ARTICLE_JUNK = {
     'Toate drepturile rezervate', '(Foto:'
   ],
   'digi24.ro': ['Editor : '],
-  'gsp.ro': [' - Publicat '],
+  'gsp.ro': [' - Publicat ', 'Cristian Chivu este Antrenorul Anului 2026! Și-a deschis'],
   'biziday.ro': ['Echipa Biziday nu a solicitat', 'pentru susținerea echipei Biziday'],
   'lefigaro.fr': ['Pour sauvegarder un article vous devez', 'sur l’application du Figaro'],
   'franceinfo.fr': ['lecture automatique des aperçus vidéo', 'France Télévisions utilise votre adresse', 'Votre inscription est bien prise en compte'],
@@ -483,9 +483,9 @@ const CONSENT_WORD_RE = /cookie|consimtamant|consent|consentement|einwilligung|z
 const EMBED_WORD_RE = /cookie|continut|content\b|contenu|inhalt/;
 const CONSENT_CONTEXT_RE = /nu permit|nu permite|permit afisarea|pentru a (vizualiza|vedea|afisa|putea vedea)|acest continut|continutul (nu|acesta)|accepta|accepti|activeaza|modifica setarile|this content|to view|to see this|enable|allow|ce contenu|pour (afficher|voir|acceder)|autoriser|accepter|dieser inhalt|anzuzeigen|zustimmen|aktivieren/;
 // Autopromovare scurta si credite foto
-const PROMO_RE = /^(urmareste-ne|urmareste canalul nostru|urmariti-ne|abonati-va|aboneaza-te|descarca aplicatia|instaleaza aplicatia|ne gasesti si pe|intra pe canalul|alatura-te|sign up for|subscribe to|follow us|download our app|get our newsletter|abonnez-vous|inscrivez-vous|suivez-nous|telechargez|abonnieren sie|folgen sie uns|melden sie sich)/;
+const PROMO_RE = /^(urmareste-ne|urmareste canalul nostru|urmariti-ne|abonati-va|aboneaza-te|descarca aplicatia|instaleaza aplicatia|ne gasesti si pe|intra pe canalul|alatura-te|sign up for|subscribe to|follow us|download our app|get our newsletter|abonnez-vous|recevez (?:tous les jours|chaque)|inscrivez-vous|suivez-nous|telechargez|abonnieren sie|folgen sie uns|melden sie sich)/;
 // Paragrafele mai lungi care incep asa sunt autopromovare doar daca pomenesc un canal
-const PROMO_TARGET_RE = /newsletter|canal|channel|google|facebook|instagram|whatsapp|telegram|youtube|twitter|tiktok|linkedin|aplicati|\bapp\b|notific|retele|reseaux|social media|our (coverage|updates)|e-?mail|inbox/;
+const PROMO_TARGET_RE = /newsletter|canal|channel|google|facebook|instagram|whatsapp|telegram|youtube|twitter|tiktok|linkedin|aplicati|\bapp\b|notific|retele|reseaux|social media|our (coverage|updates)|e-?mail|boite mail|inbox/;
 const PHOTO_CREDIT_RE = /^(foto|sursa foto|photo|foto credit|credit foto|credit photo|credit|getty images|shutterstock|imagine ilustrativa|imagine cu caracter ilustrativ|sursa imagine|bildquelle)\s*[:(\/]/;
 const AD_LABEL_RE = /^(publicitate|advertisement|advertising|publicite|anzeige|werbung|reclama|continutul continua dupa reclama|articolul continua dupa reclama|scroll to continue|la suite apres la publicite)\.?$/;
 
@@ -493,8 +493,9 @@ const AD_LABEL_RE = /^(publicitate|advertisement|advertising|publicite|anzeige|w
 // Eticheta lipita la finalul unui paragraf real ("... a declarat ministrul. CITEȘTE ȘI: Alt titlu"):
 // doar cu majuscule (asa o scriu redactiile) si doar dupa sfarsitul unei fraze.
 const TRAILING_MARKER_RE = /([.!?…"”])\s+(?:CITE[SȘŞ]TE [SȘŞ]I|CITI[TȚŢ]I [SȘŞ]I|VEZI [SȘŞ]I|VEZI AICI|READ MORE|LIRE AUSSI|LESEN SIE AUCH)\b[\s\S]*$/;
-function cleanArticleParagraphs(paragraphs) {
-  const kept = [], removed = [];
+// kinds (optional): tipul fiecarei bucati ('p' | 'h' | 'l' | 'q'); keptKinds il da pe al celor pastrate.
+function cleanArticleParagraphs(paragraphs, kinds = []) {
+  const kept = [], removed = [], keptKinds = [];
   for (let i = 0; i < paragraphs.length; i++) {
     let p = paragraphs[i];
     const tail = p.match(TRAILING_MARKER_RE);
@@ -519,7 +520,7 @@ function cleanArticleParagraphs(paragraphs) {
         why = 'trimitere la alt articol';
         const next = paragraphs[i + 1];
         // un titlu nu se termina cu punct; daca se termina, e o propozitie din articol
-        if (next && next.length < 220 && !/\.$/.test(next)) { removed.push({ text: p, why }); removed.push({ text: next, why: 'titlul articolului trimis' }); i++; continue; }
+        if (next && next.length < 220 && !/\.$/.test(next) && (kinds[i + 1] || 'p') !== 'l') { removed.push({ text: p, why }); removed.push({ text: next, why: 'titlul articolului trimis' }); i++; continue; }
       } else if (p.length < 320 && !(WEAK_MARKER_RE.test(n) && /[.;]$/.test(p))) {
         why = 'trimitere la alt articol';
       }
@@ -528,9 +529,9 @@ function cleanArticleParagraphs(paragraphs) {
     if (!why && p.length < 300 && PROMO_RE.test(n) && (p.length < 60 || PROMO_TARGET_RE.test(n))) why = 'autopromovare';
     if (!why && p.length < 160 && PHOTO_CREDIT_RE.test(n)) why = 'credit foto';
     if (!why && p.length < 80 && AD_LABEL_RE.test(n)) why = 'eticheta de reclama';
-    if (why) removed.push({ text: p, why }); else kept.push(p);
+    if (why) removed.push({ text: p, why }); else { kept.push(p); keptKinds.push(kinds[i] || 'p'); }
   }
-  return { kept, removed };
+  return { kept, removed, keptKinds };
 }
 
 function junkPatternsForUrl(url) {
@@ -593,8 +594,10 @@ function getSelectorGroupsForUrl(url) {
 // (skip.depth) e crescut cat timp suntem in interiorul unui astfel de element, iar
 // colectorii ignora textul in acel interval.
 const NON_CONTENT_TAGS = ['script', 'style', 'noscript'];
+// Comentariile cititorilor, casetele despre autor si de donatii nu fac parte din articol
+const NON_ARTICLE_BOXES = ['#comments', '#respond', '.comment-list', '.comment-respond', '.pp-multiple-authors-boxes-wrapper', '.bdb-donate', '.bdb-home-support'];
 function registerSkipTracking(rewriter, skip) {
-  for (const tag of NON_CONTENT_TAGS) {
+  for (const tag of [...NON_CONTENT_TAGS, ...NON_ARTICLE_BOXES]) {
     rewriter.on(tag, {
       element(el) {
         skip.depth++;
@@ -604,41 +607,118 @@ function registerSkipTracking(rewriter, skip) {
   }
 }
 
-class ParagraphCollector {
-  constructor(paragraphs, skip = { depth: 0 }) {
-    this.paragraphs = paragraphs;
-    this.current = '';
+// Intertitlurile, listele si paragrafele se aduna in ordinea din pagina, ca bucati { text, kind }:
+//   'p' paragraf, 'h' intertitlu, 'l' element de lista, 'q' paragraf dintr-un element de lista
+//   (devine 'l' sau 'p', dupa cum arata lista: vezi shapeBlocks).
+// Elementele pot fi imbricate (<li><p>...): textul il primeste doar cel mai din interior.
+class BlockBuilder {
+  constructor(skip) {
+    this.blocks = [];
     this.skip = skip;
-    this.linkDepth = 0;
-    this.outsideLinks = ''; // textul din paragraf care nu e in <a>
-  }
-  flush() {
-    // Un paragraf scurt format numai dintr-un link e o trimitere la alt articol
-    const onlyLink = this.outsideLinks.trim() === '' && this.current.length < 220;
-    if (!onlyLink) pushParagraphs(this.paragraphs, this.current);
+    this.open = [];         // elementele deschise, de la exterior la interior
     this.current = '';
-    this.outsideLinks = '';
+    this.outsideLinks = ''; // textul care nu e in <a>
+    this.outsideBold = '';  // textul care nu e ingrosat
+    this.link = 0;
+    this.bold = 0;
+    this.side = 0;          // in meniu, bara laterala, subsol, formular: fara intertitluri si liste
   }
-  element(el) {
-    // Un nou <p> a inceput: daca precedentul nu a fost inchis in HTML, textul lui se pastreaza
+  get kind() { return this.open.length ? this.open[this.open.length - 1].kind : null; }
+  flush() {
+    const raw = this.current, kind = this.kind;
+    const onlyLink = this.outsideLinks.replace(/\u0001/g, '').trim() === '';
+    const onlyBold = this.outsideBold.replace(/\u0001/g, '').trim() === '';
+    this.current = this.outsideLinks = this.outsideBold = '';
+    if (!kind || !raw.trim()) return;
+    // O bucata scurta formata numai dintr-un link e o trimitere la alt articol
+    if (onlyLink && raw.length < 220) return;
+    const texts = [];
+    pushParagraphs(texts, raw);
+    const inList = kind === 'p' && this.open.some(o => o.kind === 'l');
+    for (const text of texts) {
+      // Multe redactii scriu intertitlul ca paragraf ingrosat
+      const boldTitle = kind === 'p' && !inList && onlyBold && texts.length === 1 && isTitleLike(text);
+      this.blocks.push({ text, kind: boldTitle ? 'b' : inList ? 'q' : kind });
+    }
+  }
+  start(kind, el) {
+    if (kind !== 'p' && this.side > 0) return;
     this.flush();
-    el.onEndTag(() => this.flush());
+    // <p> si intertitlurile nu se imbrica: daca precedentul nu a fost inchis in HTML, se incheie acum
+    while (this.open.length && this.kind !== 'l') this.open.pop();
+    if (kind === 'p') this.link = 0;
+    this.bold = 0;
+    const frame = { kind };
+    this.open.push(frame);
+    el.onEndTag(() => {
+      const at = this.open.indexOf(frame);
+      if (at < 0) return;
+      this.flush();
+      this.open.length = at;
+    });
   }
-  text(chunk) {
-    // Acumulam tot textul din interiorul <p>-ului curent (inclusiv din <a> imbricate),
-    // mai putin cel din scripturi/stiluri.
-    if (this.skip.depth > 0) return;
-    this.current += chunk.text;
-    if (this.linkDepth === 0) this.outsideLinks += chunk.text;
+  add(kind, text) {
+    if (this.skip.depth > 0 || this.kind !== kind) return;
+    this.current += text;
+    if (!this.link) this.outsideLinks += text;
+    if (!this.bold) this.outsideBold += text;
+  }
+  // Leaga un tip de element de colector
+  handler(kind) {
+    return { element: el => this.start(kind, el), text: chunk => this.add(kind, chunk.text) };
+  }
+  counter(name) {
+    return { element: el => { this[name] = 1; try { el.onEndTag(() => { this[name] = 0; }); } catch { this[name] = 0; } } };
+  }
+  sideHandler() {
+    return { element: el => { this.side++; el.onEndTag(() => { this.side--; }); } };
   }
 }
-class LinkTracker {
-  constructor(collector) { this.collector = collector; }
-  element(el) {
-    this.collector.linkDepth++;
-    el.onEndTag(() => { this.collector.linkDepth--; });
-  }
+// Intertitlu scris ca paragraf ingrosat: scurt, fara punct la final, nu un nume sau o eticheta
+function isTitleLike(text) {
+  return text.length >= 12 && text.length <= 140 && !/[.,;:]$|^\(/.test(text) && /\s/.test(text);
 }
+// Titluri de casete care nu tin de articol
+const HEADING_JUNK_RE = /^(newsletter|comentari|comments?\b|commentaires|kommentare|distribuie|share\b|partager|teilen|etichete|taguri|tags?\b|topics?\b|despre autor|about the author|autor(ul|i)?$|most (read|popular)|cele mai citite|cele mai noi|ultimele (stiri|articole)|ultima ora|alte (stiri|articole)|articole (similare|recente|asemanatoare|din aceeasi)|stiri (similare|pe aceeasi)|trending|latest\b|more from|more stories|keep reading|a la une|les plus lus|nos derniers|dans la meme|sur le meme|meistgelesen|mehr aus|urmareste|follow|abon|subscribe|sign up|inscri|publicitate|recomand|parteneri|editorii recomanda|get\b.*(newsletter|inbox)|sustine|doneaz|surse?:?$|poate te interes|citeste si|leave a|one comment|\d+ (comment|comentari))/;
+// Alege ce intertitluri si liste chiar tin de articol. Regulile sunt prudente: in dubiu,
+// intertitlul sau lista se lasa deoparte, iar textul ramane ca inainte.
+function shapeBlocks(blocks) {
+  const isText = b => b && b.kind === 'p';
+  // 1. Listele: cel putin 2 elemente, anuntate de "..:" ori de un intertitlu, sau cu text consistent
+  const listed = [];
+  for (let i = 0; i < blocks.length;) {
+    if (blocks[i].kind !== 'l' && blocks[i].kind !== 'q') { listed.push(blocks[i++]); continue; }
+    let j = i;
+    while (j < blocks.length && (blocks[j].kind === 'l' || blocks[j].kind === 'q')) j++;
+    const run = blocks.slice(i, j), before = listed[listed.length - 1];
+    const average = run.reduce((n, b) => n + b.text.length, 0) / run.length;
+    const announced = before && (/:$/.test(before.text) || before.kind === 'h' || before.kind === 'b');
+    const inArticle = listed.some(isText);
+    if (run.length >= 2 && inArticle && (average >= 45 || (announced && average >= 4))) {
+      run.forEach(b => listed.push({ text: b.text, kind: 'l' }));
+    } else {
+      // nu e o lista a articolului: raman doar paragrafele adevarate din ea, ca pana acum
+      run.forEach(b => { if (b.kind === 'q' && !looksLikeJunk(b.text)) listed.push({ text: b.text, kind: 'p' }); });
+    }
+    i = j;
+  }
+  // 2. Paragrafele: fragmentele scurte ("Foto", nume, etichete) se scot
+  const cleaned = listed.filter(b => b.kind !== 'p' || !looksLikeJunk(b.text));
+  // 3. Intertitlurile: in interiorul articolului, urmate de text sau lista, o singura data
+  const seen = new Set();
+  const out = [];
+  cleaned.forEach((b, i) => {
+    if (b.kind !== 'h' && b.kind !== 'b') { out.push(b); return; }
+    const next = cleaned[i + 1], n = normalizeJunk(b.text);
+    const good = b.text.length >= 3 && b.text.length <= 160 && !HEADING_JUNK_RE.test(n) && !seen.has(n)
+      && out.some(isText) && next && (isText(next) || next.kind === 'l');
+    if (good) { seen.add(n); out.push({ text: b.text, kind: 'h' }); return; }
+    // un paragraf ingrosat care nu e intertitlu ramane text obisnuit, daca arata a propozitie
+    if (b.kind === 'b' && !looksLikeJunk(b.text)) out.push({ text: b.text, kind: 'p' });
+  });
+  return out;
+}
+
 
 
 // --- Limite si timeout-uri (gandite pentru planul gratuit Cloudflare) ---
@@ -722,6 +802,8 @@ function articleHeadersFor(url) {
   return match ? HEADER_VARIANTS[ARTICLE_HEADERS[match]] : BROWSER_HEADERS;
 }
 
+// Raspunsul: text = bucatile despartite de un rand gol; kinds = cate o litera pentru fiecare bucata
+// ('p' paragraf, 'h' intertitlu, 'l' element de lista). Aplicatiile vechi folosesc doar text.
 // Descarca pagina O SINGURA DATA si incearca pe ea, pe rand, grupurile de selectori.
 // Intoarce si motivul, cand nu reuseste: aplicatia il arata utilizatorului.
 //   reason: 'ok' | 'blocked' (zid anti-bot) | 'empty' (text negasit, posibil abonament)
@@ -747,38 +829,54 @@ async function extractArticleDetailed(articleUrl) {
 
   // Primul grup care da un text consistent castiga; altfel pastram varianta cea mai bogata
   // (inainte castiga primul grup care gasea orice, chiar si doua fraze).
-  let best = '';
+  let best = null, bestSize = 0;
   const junk = junkPatternsForUrl(articleUrl);
   for (const group of getSelectorGroupsForUrl(articleUrl)) {
-    let paragraphs = [];
     const rewriter = new HTMLRewriter();
     const skip = { depth: 0 };
     registerSkipTracking(rewriter, skip);
-    let collector;
+    let blocks;
     if (Array.isArray(group)) {
-      collector = new ParagraphCollector(paragraphs, skip);
+      const builder = new BlockBuilder(skip);
+      for (const tag of ['nav', 'aside', 'footer', 'form']) rewriter.on(tag, builder.sideHandler());
       for (const selector of group) {
-        rewriter.on(`${selector} a`, new LinkTracker(collector));
-        rewriter.on(selector, collector);
-        rewriter.on(`${selector} br`, new LineBreakMarker(collector));
+        const box = selector.endsWith(' p') ? selector.slice(0, -1) : null; // ".entry p" -> ".entry "
+        const inner = box || `${selector} `;
+        rewriter.on(`${inner}a[href]`, builder.counter('link'));
+        rewriter.on(`${inner}strong`, builder.counter('bold'));
+        rewriter.on(`${inner}b`, builder.counter('bold'));
+        if (box) {
+          for (const h of ['h2', 'h3', 'h4']) rewriter.on(box + h, builder.handler('h'));
+          rewriter.on(`${box}li`, builder.handler('l'));
+        }
+        rewriter.on(selector, builder.handler(/(^|[\s.])h[2-4]\b/.test(selector) ? 'h' : 'p'));
+        rewriter.on(`${inner}br`, new LineBreakMarker(builder));
       }
+      await rewriter.transform(new Response(html)).text();
+      builder.flush(); // ultima bucata, daca nu a fost inchisa in HTML
+      blocks = builder.blocks;
     } else {
-      collector = new BlockCollector(paragraphs, skip);
+      const paragraphs = [];
+      const collector = new BlockCollector(paragraphs, skip);
       rewriter.on(group.block, collector);
       rewriter.on(`${group.block} br`, new LineBreakMarker(collector));
       if (group.split) rewriter.on(group.split, new BlockSplitter(collector));
+      await rewriter.transform(new Response(html)).text();
+      collector.flush();
+      blocks = paragraphs.map(text => ({ text, kind: 'p' }));
     }
-    await rewriter.transform(new Response(html)).text();
-    collector.flush(); // ultimul paragraf, daca nu a fost inchis in HTML
-    if (junk.length) paragraphs = paragraphs.filter(p => !junk.some(j => p.includes(j)));
-    paragraphs = cleanArticleParagraphs(paragraphs).kept.filter(p => !looksLikeJunk(p));
-    const text = paragraphs.join('\n\n');
-    if (text.length >= GOOD_ARTICLE_CHARS) return { text, reason: 'ok' };
-    if (text.length > best.length) best = text;
+    if (junk.length) blocks = blocks.filter(b => !junk.some(j => b.text.includes(j)));
+    const cleaned = cleanArticleParagraphs(blocks.map(b => b.text), blocks.map(b => b.kind));
+    blocks = shapeBlocks(cleaned.kept.map((text, i) => ({ text, kind: cleaned.keptKinds[i] })));
+    // Pragul de calitate numara doar paragrafele: un meniu lung nu trece drept articol
+    const size = blocks.reduce((n, b) => n + (b.kind === 'p' ? b.text.length : 0), 0);
+    const result = { text: blocks.map(b => b.text).join('\n\n'), kinds: blocks.map(b => b.kind).join(''), reason: 'ok' };
+    if (size >= GOOD_ARTICLE_CHARS) return result;
+    if (size > bestSize) { best = result; bestSize = size; }
   }
   // Abia acum decidem ca e un zid anti-bot: un articol scurt, dar bun, poate avea reCAPTCHA la comentarii
-  if (best.length < GOOD_ARTICLE_CHARS && isAntiBotPage(html)) return { text: '', reason: 'blocked' };
-  return best ? { text: best, reason: 'ok' } : { text: '', reason: 'empty' };
+  if (bestSize < GOOD_ARTICLE_CHARS && isAntiBotPage(html)) return { text: '', reason: 'blocked' };
+  return best || { text: '', reason: 'empty' };
 }
 
 // null = pagina citita, fara poza; undefined = eroare trecatoare (se mai incearca)
@@ -1105,9 +1203,11 @@ async function countWithSelector(html, selector) {
   const skip = { depth: 0 };
   const rewriter = new HTMLRewriter();
   registerSkipTracking(rewriter, skip);
-  const collector = new ParagraphCollector(paragraphs, skip);
-  await rewriter.on(`${selector} a`, new LinkTracker(collector)).on(selector, collector).on(`${selector} br`, new LineBreakMarker(collector)).transform(new Response(html)).text();
-  collector.flush();
+  const builder = new BlockBuilder(skip);
+  await rewriter.on(`${selector} a[href]`, builder.counter('link')).on(selector, builder.handler('p'))
+    .on(`${selector} br`, new LineBreakMarker(builder)).transform(new Response(html)).text();
+  builder.flush();
+  builder.blocks.forEach(b => paragraphs.push(b.text));
   return { selector, paragraphs: paragraphs.length, chars: paragraphs.join(' ').length, _texts: paragraphs };
 }
 
@@ -1277,11 +1377,19 @@ async function probeCandidate(candidate) {
   return { name: candidate.name, ...best, triedUrls: attempts.length };
 }
 
-function isMainFeedRequest(url) {
-  const p = url.searchParams;
-  return !p.get('article') && !p.get('image') && !p.get('debug') && !p.get('debug_source')
-    && !p.get('debug_parsed') && !p.get('debug_feed') && !p.get('test_candidates') && !p.get('test_candidate')
-    && !p.get('debug_extract') && !p.get('debug_headers');
+const DEBUG_PARAMS = ['debug', 'debug_source', 'debug_parsed', 'debug_feed', 'debug_extract', 'debug_headers', 'test_candidates', 'test_candidate'];
+function isMainFeedRequest(requestUrl) {
+  const p = requestUrl.searchParams;
+  return !p.get('article') && !p.get('image') && !DEBUG_PARAMS.some(name => p.get(name));
+}
+// Diagnosticul consuma cereri si arata detalii interne: doar proprietarul il poate folosi.
+// Fara secretul DEBUG_KEY setat in Cloudflare, e oprit complet.
+function debugAllowed(requestUrl, env) {
+  const key = String(env.DEBUG_KEY || '').trim(), given = requestUrl.searchParams.get('key') || '';
+  if (!key || given.length !== key.length) return false;
+  let diff = 0;
+  for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ given.charCodeAt(i);
+  return diff === 0;
 }
 
 // --- Orchestratorul principal ---
@@ -1333,6 +1441,14 @@ export default {
 
       // Prima rulare dupa configurare (KV inca gol): construim live si salvam.
       return feedResponse((await refreshFeed(env)) || (await buildFeed(null)), 'FIRST');
+    }
+
+    // --- Paginile de diagnostic cer cheia: &key=<valoarea secretului DEBUG_KEY> ---
+    if (DEBUG_PARAMS.some(name => requestUrl.searchParams.get(name)) && !debugAllowed(requestUrl, env)) {
+      return jsonResponse({
+        error: env.DEBUG_KEY ? 'cheie lipsa sau gresita: adauga &key=... la adresa'
+          : 'diagnosticul e oprit: adauga secretul DEBUG_KEY in Cloudflare (Settings > Variables and Secrets)'
+      }, 403);
     }
 
     // --- Diagnostic extragere text ---
