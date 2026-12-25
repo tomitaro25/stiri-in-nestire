@@ -445,7 +445,11 @@ const ARTICLE_JUNK = {
   'gsp.ro': [' - Publicat ', 'Cristian Chivu este Antrenorul Anului 2026! Și-a deschis'],
   'biziday.ro': ['Echipa Biziday nu a solicitat', 'pentru susținerea echipei Biziday'],
   'lefigaro.fr': ['Pour sauvegarder un article vous devez', 'sur l’application du Figaro'],
-  'franceinfo.fr': ['lecture automatique des aperçus vidéo', 'France Télévisions utilise votre adresse', 'Votre inscription est bien prise en compte'],
+  'franceinfo.fr': ['lecture automatique des aperçus vidéo', 'France Télévisions utilise votre adresse', 'Votre inscription est bien prise en compte',
+    // paginile regionale (france3-regions.franceinfo.fr)
+    'France3 Régions sur ', 'Vous pouvez désormais afficher en priorité les articles', 'VOTRE AVIS - En vue de',
+    'Cliquez sur la vidéo pour la regarder dans son intégralité'],
+  'pressone.ro': ['Dacă aceste articole te ajută, cu o sumă mică'],
   'huffingtonpost.fr': ['En vous inscrivant à ce service'],
   'techcrunch.com': ['By submitting your email, you agree']
 };
@@ -684,7 +688,7 @@ function isTitleLike(text) {
   return text.length >= 12 && text.length <= 140 && !/[.,;:]$|^\(/.test(text) && /\s/.test(text);
 }
 // Titluri de casete care nu tin de articol
-const HEADING_JUNK_RE = /^(newsletter|comentari|comments?\b|commentaires|kommentare|distribuie|share\b|partager|teilen|etichete|taguri|tags?\b|topics?\b|despre autor|about the author|autor(ul|i)?$|most (read|popular)|cele mai citite|cele mai noi|ultimele (stiri|articole)|ultima ora|alte (stiri|articole)|articole (similare|recente|asemanatoare|din aceeasi)|stiri (similare|pe aceeasi)|trending|latest\b|more from|more stories|keep reading|a la une|les plus lus|nos derniers|dans la meme|sur le meme|meistgelesen|mehr aus|urmareste|follow|abon|subscribe|sign up|inscri|publicitate|recomand|parteneri|editorii recomanda|get\b.*(newsletter|inbox)|sustine|doneaz|surse?:?$|poate te interes|citeste si|leave a|one comment|related\b|more on this|jetzt artikel|les videos du moment|\d+ (comment|comentari))/;
+const HEADING_JUNK_RE = /^(newsletter|comentari|comments?\b|commentaires|kommentare|distribuie|share\b|partager|teilen|etichete|taguri|tags?\b|topics?\b|despre autor|about the author|autor(ul|i)?$|most (read|popular)|cele mai citite|cele mai noi|ultimele (stiri|articole)|ultima ora|alte (stiri|articole)|articole (similare|recente|asemanatoare|din aceeasi)|stiri (similare|pe aceeasi)|trending|latest\b|more from|more stories|keep reading|a la une|les plus lus|nos derniers|dans la meme|sur le meme|meistgelesen|mehr aus|urmareste|follow|abon|subscribe|sign up|inscri|publicitate|recomand|parteneri|editorii recomanda|get\b.*(newsletter|inbox)|sustine|doneaz|surse?:?$|poate te interes|citeste si|leave a|one comment|related\b|more on this|jetzt artikel|les videos du moment|cet article vous a interesse|\d+ (comment|comentari))/;
 // Alege ce intertitluri si liste chiar tin de articol. Regulile sunt prudente: in dubiu,
 // intertitlul sau lista se lasa deoparte, iar textul ramane ca inainte.
 function shapeBlocks(blocks) {
