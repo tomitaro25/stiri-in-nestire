@@ -646,20 +646,25 @@ class BlockBuilder {
     this.flush();
     // <p> si intertitlurile nu se imbrica: daca precedentul nu a fost inchis in HTML, se incheie acum
     while (this.open.length && this.kind !== 'l') this.open.pop();
-    if (kind === 'p') this.link = 0;
+    const inList = this.open.some(o => o.kind === 'l');
+    if (kind === 'l' || (kind === 'p' && !inList)) this.link = 0; // <li><a><p>: linkul continua in paragraf
     this.bold = 0;
-    const frame = { kind };
+    const frame = { kind, from: this.blocks.length, chars: 0, linked: 0 };
     this.open.push(frame);
     el.onEndTag(() => {
       const at = this.open.indexOf(frame);
       if (at < 0) return;
       this.flush();
       this.open.length = at;
+      // Element de lista facut mai ales din linkuri: trimitere la alt articol, eticheta, buton social
+      if (kind === 'l' && frame.linked > frame.chars / 2) this.blocks.length = Math.min(this.blocks.length, frame.from);
     });
   }
   add(kind, text) {
     if (this.skip.depth > 0 || this.kind !== kind) return;
     this.current += text;
+    const size = text.replace(/\s/g, '').length;
+    for (const o of this.open) { o.chars += size; if (this.link) o.linked += size; }
     if (!this.link) this.outsideLinks += text;
     if (!this.bold) this.outsideBold += text;
   }
@@ -679,7 +684,7 @@ function isTitleLike(text) {
   return text.length >= 12 && text.length <= 140 && !/[.,;:]$|^\(/.test(text) && /\s/.test(text);
 }
 // Titluri de casete care nu tin de articol
-const HEADING_JUNK_RE = /^(newsletter|comentari|comments?\b|commentaires|kommentare|distribuie|share\b|partager|teilen|etichete|taguri|tags?\b|topics?\b|despre autor|about the author|autor(ul|i)?$|most (read|popular)|cele mai citite|cele mai noi|ultimele (stiri|articole)|ultima ora|alte (stiri|articole)|articole (similare|recente|asemanatoare|din aceeasi)|stiri (similare|pe aceeasi)|trending|latest\b|more from|more stories|keep reading|a la une|les plus lus|nos derniers|dans la meme|sur le meme|meistgelesen|mehr aus|urmareste|follow|abon|subscribe|sign up|inscri|publicitate|recomand|parteneri|editorii recomanda|get\b.*(newsletter|inbox)|sustine|doneaz|surse?:?$|poate te interes|citeste si|leave a|one comment|\d+ (comment|comentari))/;
+const HEADING_JUNK_RE = /^(newsletter|comentari|comments?\b|commentaires|kommentare|distribuie|share\b|partager|teilen|etichete|taguri|tags?\b|topics?\b|despre autor|about the author|autor(ul|i)?$|most (read|popular)|cele mai citite|cele mai noi|ultimele (stiri|articole)|ultima ora|alte (stiri|articole)|articole (similare|recente|asemanatoare|din aceeasi)|stiri (similare|pe aceeasi)|trending|latest\b|more from|more stories|keep reading|a la une|les plus lus|nos derniers|dans la meme|sur le meme|meistgelesen|mehr aus|urmareste|follow|abon|subscribe|sign up|inscri|publicitate|recomand|parteneri|editorii recomanda|get\b.*(newsletter|inbox)|sustine|doneaz|surse?:?$|poate te interes|citeste si|leave a|one comment|related\b|more on this|jetzt artikel|les videos du moment|\d+ (comment|comentari))/;
 // Alege ce intertitluri si liste chiar tin de articol. Regulile sunt prudente: in dubiu,
 // intertitlul sau lista se lasa deoparte, iar textul ramane ca inainte.
 function shapeBlocks(blocks) {
@@ -694,7 +699,10 @@ function shapeBlocks(blocks) {
     const average = run.reduce((n, b) => n + b.text.length, 0) / run.length;
     const announced = before && (/:$/.test(before.text) || before.kind === 'h' || before.kind === 'b');
     const inArticle = listed.some(isText);
-    if (run.length >= 2 && inArticle && (average >= 45 || (announced && average >= 4))) {
+    const junkBox = before && before.kind !== 'p' && HEADING_JUNK_RE.test(normalizeJunk(before.text));
+    if (junkBox) { i = j; continue; } // "Citeste si", "Related topics": cutia intreaga nu tine de articol
+    const repeated = new Set(run.map(b => b.text)).size < run.length * 0.7; // ex. "j'aime" la fiecare comentariu
+    if (run.length >= 2 && inArticle && !repeated && (average >= 45 || (announced && average >= 4))) {
       run.forEach(b => listed.push({ text: b.text, kind: 'l' }));
     } else {
       // nu e o lista a articolului: raman doar paragrafele adevarate din ea, ca pana acum
